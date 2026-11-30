@@ -29,12 +29,20 @@
       snapAxisPosition,
       sortBoxesBackToFront,
     } from './js/assembly-math.js';
-    import { createSampleProject, computeProjectPlan, buildProjectExportPayload, parseImportedJson } from './js/store.js';
+    import {
+      createSampleProject,
+      computeProjectPlan,
+      buildProjectExportPayload,
+      parseImportedJson,
+      STOCK_PRESETS,
+      encodeShareToken,
+      decodeShareToken,
+    } from './js/store.js';
 
     const results = [];
-    function test(name, fn) {
+    async function test(name, fn) {
       try {
-        fn();
+        await fn();
         results.push({ name, ok: true });
       } catch (err) {
         results.push({ name, ok: false, error: err.message });
@@ -247,6 +255,49 @@
       const deepStile = deepBoxes.find((b) => b.name === 'Face Frame Stile');
       assertNear(deepSide.dz, 14.25 * MM_PER_INCH, 0.1, 'side panel deepened to 14.25"');
       assertNear(deepStile.z, 14.25 * MM_PER_INCH, 0.1, 'face frame stile shifted flush to front of deepened side');
+    });
+
+    await test('Shop presets include Baltic Birch & 4/4 Hardwoods with 4ft/8ft auto-optimization and share-link round-trip', async () => {
+      const bb34Full = STOCK_PRESETS.find((p) => p.category === 'plywood' && p.cost === 180);
+      const bb34Half = STOCK_PRESETS.find((p) => p.category === 'plywood' && p.cost === 90);
+      const bb12Full = STOCK_PRESETS.find((p) => p.category === 'plywood' && p.cost === 140);
+      const bb12Half = STOCK_PRESETS.find((p) => p.category === 'plywood' && p.cost === 70);
+      assert(bb34Full && bb34Half && bb12Full && bb12Half, 'all 4 Baltic Birch presets exist');
+      assertNear(bb34Half.length, 48 * MM_PER_INCH, 0.1, 'half sheet is 4x4');
+
+      const expectedHw = [
+        ['Ash', 23.40, 46.61],
+        ['Cherry', 17.66, 35.31],
+        ['Poplar', 13.06, 26.13],
+        ['Sapele', 24.85, 49.69],
+        ['Soft Maple', 21.19, 42.38],
+        ['White Oak', 38.78, 77.56],
+      ];
+      for (const [sp, c4, c8] of expectedHw) {
+        const p8 = STOCK_PRESETS.find((p) => p.species === sp && p.boardFtLen === 8);
+        const p4 = STOCK_PRESETS.find((p) => p.species === sp && p.boardFtLen === 4);
+        assert(p8 && p4, `${sp} 8ft and 4ft presets exist`);
+        assertNear(p8.cost, c8, 0.001, `${sp} 8ft price`);
+        assertNear(p4.cost, c4, 0.001, `${sp} 4ft price`);
+      }
+
+      // 3x 36" cuts of 4/4 Ash (8' / 4') should use ONE 8' ($46.61) + ONE 4' ($23.40) = $70.01!
+      const ash8 = STOCK_PRESETS.find((p) => p.species === 'Ash' && p.boardFtLen === 8);
+      const res = optimizeLumberMaterial(
+        [{ id: 'c1', name: 'Leg', length: 36 * MM_PER_INCH, qty: 3 }],
+        { id: 'ash', ...ash8 },
+        { kerf: 0.125 * MM_PER_INCH, endTrim: 0 }
+      );
+      assert(res.boards.length === 2, '2 boards total');
+      assertNear(res.totalCost, 46.61 + 23.40, 0.02, 'automatically uses 4ft board for 3rd 36" piece');
+
+      // Share link token compression round-trip
+      const sample = createSampleProject();
+      const payload = buildProjectExportPayload(sample);
+      const token = await encodeShareToken(payload);
+      const decoded = await decodeShareToken(token);
+      const imported = parseImportedJson(decoded);
+      assert(imported.length === 1 && imported[0].name === sample.name && imported[0].parts.length === sample.parts.length, 'share token round-trip preserved project');
     });
 
     const passed = results.filter((r) => r.ok).length;

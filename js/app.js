@@ -13,6 +13,9 @@ import {
 import {
   loadState,
   saveState,
+  requestPersistentStorage,
+  encodeShareToken,
+  decodeShareToken,
   createBlankProject,
   createSampleProject,
   computeProjectPlan,
@@ -230,6 +233,7 @@ function renderBuildView(proj, plan) {
                 <span class="pill ${isSheet ? 'pill-sheet' : 'pill-lumber'}">${isSheet ? 'Sheet 2D' : 'Lumber 1D'}</span>
               </div>
               <div class="stock-meta">${esc(dims)}</div>
+              ${Array.isArray(s.altLengths) && s.altLengths.length > 0 ? `<div style="font-size:11.5px; color:var(--accent-2); font-weight:600;">Auto-uses ${s.altLengths.map((a) => `${fmtDim(a.length, proj)} (${fmtMoney(a.cost)})`).join(', ')} for short boards</div>` : ''}
               <div style="display:flex; justify-content:space-between; align-items:center; font-size:12.5px; color:var(--ink-soft);">
                 <span>${fmtMoney(s.cost)} / ${isSheet ? 'sheet' : 'board'}</span>
                 <strong>${countUsed} needed</strong>
@@ -1845,18 +1849,21 @@ function renderExportView(proj, plan) {
 
     <section class="card no-print">
       <div class="card-header">
-        <h2 class="card-title">Move Projects Between Laptop & Android (JSON)</h2>
+        <h2 class="card-title">Sync & Port Projects (Laptop ↔ Android)</h2>
       </div>
       <div class="card-body">
         <p style="margin:0 0 12px; color:var(--ink-soft); font-size:13.5px;">
-          All projects are stored offline on your device. Export a <code>.json</code> file to AirDrop, email, Drive, or Nearby Share between your laptop and Android phone — then import it here.
+          Projects auto-save locally on each device. To port a project to your phone or another URL (e.g. <code>localhost</code> → GitHub Pages), copy a direct <strong>Share Link</strong>, copy/paste JSON, or export a <code>.json</code> file.
         </p>
         <div style="display:flex; flex-wrap:wrap; gap:8px;">
-          <button class="btn btn-primary" id="btn-export-project">⬇️ Export This Project (.json)</button>
-          <button class="btn" id="btn-export-all">📦 Backup All Projects (.json)</button>
-          <button class="btn" id="btn-import-json">⬆️ Import JSON File</button>
-          ${navigator.share ? `<button class="btn" id="btn-share-json">📤 Share Project</button>` : ''}
-          <button class="btn" id="btn-export-csv">📊 Export Cutlist CSV</button>
+          <button class="btn btn-primary" id="btn-copy-share-link">🔗 Copy Share Link</button>
+          <button class="btn" id="btn-copy-all-json">📋 Copy All JSON</button>
+          <button class="btn" id="btn-paste-json">📥 Paste JSON / Link</button>
+          <button class="btn" id="btn-export-project">⬇️ Export Project (.json)</button>
+          <button class="btn" id="btn-export-all">📦 Backup All (.json)</button>
+          <button class="btn" id="btn-import-json">⬆️ Import File</button>
+          ${navigator.share ? `<button class="btn" id="btn-share-json">📤 Share</button>` : ''}
+          <button class="btn" id="btn-export-csv">📊 Export CSV</button>
         </div>
       </div>
     </section>
@@ -1903,8 +1910,101 @@ function slugify(name) {
   return String(name || 'project').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'project';
 }
 
+async function copyTextWithFallback(text, label) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      showToast(`${label} copied to clipboard!`);
+      return;
+    }
+  } catch {
+    // Fall through to modal display
+  }
+  openModal(`
+    <div class="modal-head">
+      <h2>Copy ${esc(label)}</h2>
+      <button class="btn btn-icon" id="modal-close">✕</button>
+    </div>
+    <div class="modal-body">
+      <textarea class="input" id="copy-fallback-ta" rows="6" readonly style="font-family:var(--font-mono);font-size:12px;">${esc(text)}</textarea>
+      <span class="field-hint">Select all and copy, then paste on your other device.</span>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-primary" id="modal-cancel">Done</button>
+    </div>
+  `);
+  document.getElementById('modal-close').onclick = closeModal;
+  document.getElementById('modal-cancel').onclick = closeModal;
+  document.getElementById('copy-fallback-ta')?.select();
+}
+
+async function copyProjectShareLink(proj) {
+  const payload = buildProjectExportPayload(proj);
+  const token = await encodeShareToken(payload);
+  const base = `${window.location.origin}${window.location.pathname}`;
+  const url = `${base}#import=${token}`;
+  await copyTextWithFallback(url, 'Project Share Link');
+}
+
+function openPasteImportModal() {
+  openModal(`
+    <div class="modal-head">
+      <h2>Paste Project JSON or Share Link</h2>
+      <button class="btn btn-icon" id="modal-close">✕</button>
+    </div>
+    <form id="paste-import-form">
+      <div class="modal-body">
+        <div class="field">
+          <label for="paste-import-ta">Paste copied JSON backup or a KerfCraft #import link</label>
+          <textarea class="input" id="paste-import-ta" rows="7" required placeholder="Paste JSON from Copy All JSON, or a https://.../#import=... link" style="font-family:var(--font-mono);font-size:12px;"></textarea>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn" id="modal-cancel">Cancel</button>
+        <button type="submit" class="btn btn-primary">Import & Save</button>
+      </div>
+    </form>
+  `);
+  document.getElementById('modal-close').onclick = closeModal;
+  document.getElementById('modal-cancel').onclick = closeModal;
+
+  document.getElementById('paste-import-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const raw = document.getElementById('paste-import-ta').value.trim();
+    if (!raw) return;
+    try {
+      let jsonText = raw;
+      const hashIdx = raw.indexOf('#import=');
+      if (hashIdx >= 0) {
+        jsonText = await decodeShareToken(raw.slice(hashIdx + '#import='.length));
+      } else if (raw.startsWith('z.') || raw.startsWith('p.')) {
+        jsonText = await decodeShareToken(raw);
+      }
+      const imported = parseImportedJson(jsonText);
+      state.projects.unshift(...imported);
+      state.activeProjectId = imported[0].id;
+      layoutMaterialFilter = 'all';
+      selected3dIds.clear();
+      fitOnNext3dMount = true;
+      closeModal();
+      persistAndRender();
+      showToast(`Imported & saved ${imported.length} project${imported.length === 1 ? '' : 's'}!`);
+    } catch (err) {
+      showToast(`Import failed: ${err.message}`);
+    }
+  });
+}
+
 function bindExportEvents(proj) {
   document.getElementById('btn-print-bom')?.addEventListener('click', () => window.print());
+
+  document.getElementById('btn-copy-share-link')?.addEventListener('click', () => copyProjectShareLink(proj));
+
+  document.getElementById('btn-copy-all-json')?.addEventListener('click', () => {
+    copyTextWithFallback(buildAllProjectsBackupPayload(state.projects), 'All Projects JSON');
+  });
+
+  document.getElementById('btn-paste-json')?.addEventListener('click', () => openPasteImportModal());
 
   document.getElementById('btn-export-project')?.addEventListener('click', () => {
     downloadFile(`${slugify(proj.name)}.kerfcraft.json`, buildProjectExportPayload(proj), 'application/json');
@@ -2002,12 +2102,17 @@ function openStockModal(existing) {
 
   const initial = existing || {
     type: 'sheet',
-    name: '3/4" Birch Plywood',
+    name: '3/4" Baltic Birch (4×8)',
     length: 96 * MM_PER_INCH,
     width: 48 * MM_PER_INCH,
     thickness: 0.75 * MM_PER_INCH,
-    cost: 75,
+    cost: 180,
+    altLengths: [],
   };
+
+  let activeAltLengths = Array.isArray(initial.altLengths) ? structuredClone(initial.altLengths) : [];
+  let presetTab = 'plywood'; // 'plywood' | 'hardwood' | 'standard'
+  let hardwoodLenFt = 8;     // 8 | 4
 
   openModal(`
     <div class="modal-head">
@@ -2017,11 +2122,20 @@ function openStockModal(existing) {
     <form id="stock-form">
       <div class="modal-body">
         ${!isEdit ? `
-          <div>
-            <div style="font-size:11.5px;font-weight:700;color:var(--ink-muted);text-transform:uppercase;margin-bottom:6px;">Quick Presets</div>
-            <div class="preset-chips">
-              ${STOCK_PRESETS.map((pr, idx) => `<button type="button" class="chip" data-preset="${idx}">${esc(pr.label)}</button>`).join('')}
+          <div style="background:var(--bg); border:1px solid var(--border); border-radius:var(--radius-sm); padding:10px 12px;">
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px;">
+              <div class="preset-chips" id="preset-cat-tabs">
+                <button type="button" class="chip is-active" data-preset-tab="plywood">Baltic Birch</button>
+                <button type="button" class="chip" data-preset-tab="hardwood">4/4 Hardwoods</button>
+                <button type="button" class="chip" data-preset-tab="standard">Standard</button>
+              </div>
+              <div class="preset-chips" id="hardwood-len-toggle" style="display:none;">
+                <button type="button" class="chip is-active" data-hw-len="8">8' Board</button>
+                <button type="button" class="chip" data-hw-len="4">4' Board</button>
+              </div>
             </div>
+            <div class="preset-chips" id="preset-list-host"></div>
+            <div class="field-hint" id="preset-cat-hint" style="margin-top:6px;">Baltic Birch 4'×8' full & 4'×4' half sheets.</div>
           </div>` : ''}
 
         <div class="form-grid-2">
@@ -2040,7 +2154,7 @@ function openStockModal(existing) {
 
         <div class="field">
           <label for="stk-name">Material Name</label>
-          <input class="input" id="stk-name" required value="${esc(initial.name)}" placeholder="e.g. 3/4&quot; Walnut Plywood or 2×4 SPF" />
+          <input class="input" id="stk-name" required value="${esc(initial.name)}" placeholder="e.g. 3/4&quot; Baltic Birch or 4/4 Cherry" />
         </div>
 
         <div class="form-grid-2">
@@ -2057,7 +2171,7 @@ function openStockModal(existing) {
         <div class="field">
           <label for="stk-thk">Thickness</label>
           <input class="input" id="stk-thk" required value="${esc(fmtDim(initial.thickness, proj))}" placeholder="e.g. 3/4&quot; or 18mm" />
-          <span class="field-hint">Tip: You can type fractions (96, 48, 3/4), feet (8'), or metric (2440mm) anytime.</span>
+          <span class="field-hint" id="stk-alt-note">Tip: You can type fractions (96, 48, 3/4), feet (8'), or metric (2440mm) anytime.</span>
         </div>
       </div>
       <div class="modal-foot">
@@ -2075,21 +2189,79 @@ function openStockModal(existing) {
     const isSh = typeSel.value === 'sheet';
     document.getElementById('stk-len-label').textContent = isSh ? 'Sheet Length (Grain)' : 'Board Length';
     document.getElementById('stk-wid-label').textContent = isSh ? 'Sheet Width' : 'Board Width';
+    const altNote = document.getElementById('stk-alt-note');
+    if (altNote) {
+      if (!isSh && activeAltLengths.length > 0) {
+        altNote.textContent = `1D optimizer will also auto-use ${activeAltLengths.map((a) => `${fmtDim(a.length, proj)} ($${a.cost.toFixed(2)})`).join(', ')} for short remainders.`;
+      } else {
+        altNote.textContent = "Tip: You can type fractions (96, 48, 3/4), feet (8'), or metric (2440mm) anytime.";
+      }
+    }
   };
-  typeSel.addEventListener('change', syncLabels);
+  typeSel.addEventListener('change', () => {
+    if (typeSel.value === 'sheet') activeAltLengths = [];
+    syncLabels();
+  });
 
-  modalBox.querySelectorAll('[data-preset]').forEach((btn) => {
+  const renderPresetList = () => {
+    const host = document.getElementById('preset-list-host');
+    const hwToggle = document.getElementById('hardwood-len-toggle');
+    const hint = document.getElementById('preset-cat-hint');
+    if (!host) return;
+
+    if (hwToggle) hwToggle.style.display = presetTab === 'hardwood' ? 'flex' : 'none';
+    if (hint) {
+      if (presetTab === 'plywood') hint.textContent = "Shop Baltic Birch: 1/2\" & 3/4\" in 4'×8' full or 4'×4' half sheets.";
+      else if (presetTab === 'hardwood') hint.textContent = `4/4 rough boards (6"–8" wide, defaults to 7" — editable below). ${hardwoodLenFt === 8 ? "8' presets auto-pair with 4' boards for short remainders." : "4' board pricing selected."}`;
+      else hint.textContent = 'Common workshop sheet goods and dimensional lumber.';
+    }
+
+    const filtered = STOCK_PRESETS
+      .map((pr, idx) => ({ pr, idx }))
+      .filter(({ pr }) => {
+        if (pr.category !== presetTab) return false;
+        if (presetTab === 'hardwood' && pr.boardFtLen !== hardwoodLenFt) return false;
+        return true;
+      });
+
+    host.innerHTML = filtered
+      .map(({ pr, idx }) => `<button type="button" class="chip" data-preset="${idx}">${esc(pr.label)}</button>`)
+      .join('');
+
+    host.querySelectorAll('[data-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const pr = STOCK_PRESETS[Number(btn.dataset.preset)];
+        document.getElementById('stk-type').value = pr.type;
+        document.getElementById('stk-name').value = pr.name;
+        document.getElementById('stk-len').value = fmtDim(pr.length, proj);
+        document.getElementById('stk-wid').value = fmtDim(pr.width, proj);
+        document.getElementById('stk-thk').value = fmtDim(pr.thickness, proj);
+        document.getElementById('stk-cost').value = pr.cost;
+        activeAltLengths = Array.isArray(pr.altLengths) ? structuredClone(pr.altLengths) : [];
+        modalDirty = true;
+        syncLabels();
+      });
+    });
+  };
+
+  modalBox.querySelectorAll('[data-preset-tab]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const pr = STOCK_PRESETS[Number(btn.dataset.preset)];
-      document.getElementById('stk-type').value = pr.type;
-      document.getElementById('stk-name').value = pr.name;
-      document.getElementById('stk-len').value = fmtDim(pr.length, proj);
-      document.getElementById('stk-wid').value = fmtDim(pr.width, proj);
-      document.getElementById('stk-thk').value = fmtDim(pr.thickness, proj);
-      document.getElementById('stk-cost').value = pr.cost;
-      syncLabels();
+      presetTab = btn.dataset.presetTab;
+      modalBox.querySelectorAll('[data-preset-tab]').forEach((b) => b.classList.toggle('is-active', b.dataset.presetTab === presetTab));
+      renderPresetList();
     });
   });
+
+  modalBox.querySelectorAll('[data-hw-len]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      hardwoodLenFt = Number(btn.dataset.hwLen);
+      modalBox.querySelectorAll('[data-hw-len]').forEach((b) => b.classList.toggle('is-active', Number(b.dataset.hwLen) === hardwoodLenFt));
+      renderPresetList();
+    });
+  });
+
+  renderPresetList();
+  syncLabels();
 
   document.getElementById('stock-form').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -2108,6 +2280,7 @@ function openStockModal(existing) {
       width: widMm,
       thickness: thkMm,
       cost: Math.max(0, parseFloat(document.getElementById('stk-cost').value) || 0),
+      ...(typeSel.value === 'lumber' && activeAltLengths.length > 0 ? { altLengths: activeAltLengths } : {}),
     };
     if (isEdit) {
       const idx = proj.stocks.findIndex((s) => s.id === existing.id);
@@ -2337,7 +2510,14 @@ function openProjectsModal() {
       <div style="display:flex; flex-wrap:wrap; gap:8px;">
         <button class="btn btn-primary" id="btn-new-blank">+ New Blank Project</button>
         <button class="btn" id="btn-new-sample">+ Load Sample Bookcase</button>
-        <button class="btn" id="btn-modal-import">⬆️ Import JSON</button>
+      </div>
+      <hr style="border:none; border-top:1px solid var(--border); width:100%; margin:8px 0;" />
+      <div style="font-size:11.5px; font-weight:700; text-transform:uppercase; color:var(--ink-muted);">Port Between Devices / URLs</div>
+      <div style="display:flex; flex-wrap:wrap; gap:8px;">
+        <button class="btn" id="btn-modal-share-link">🔗 Copy Share Link</button>
+        <button class="btn" id="btn-modal-copy-all">📋 Copy All JSON</button>
+        <button class="btn" id="btn-modal-paste">📥 Paste JSON / Link</button>
+        <button class="btn" id="btn-modal-import">⬆️ Import File</button>
       </div>
     </div>
     <div class="modal-foot">
@@ -2402,6 +2582,21 @@ function openProjectsModal() {
     closeModal();
     persistAndRender();
     showToast('Project deleted');
+  };
+
+  document.getElementById('btn-modal-share-link').onclick = () => {
+    closeModal();
+    copyProjectShareLink(proj);
+  };
+
+  document.getElementById('btn-modal-copy-all').onclick = () => {
+    closeModal();
+    copyTextWithFallback(buildAllProjectsBackupPayload(state.projects), 'All Projects JSON');
+  };
+
+  document.getElementById('btn-modal-paste').onclick = () => {
+    closeModal();
+    openPasteImportModal();
   };
 
   document.getElementById('btn-modal-import').onclick = () => {
@@ -2505,5 +2700,35 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-// Initial Render
+// Auto-import shared project link from URL hash (#import=<token>)
+async function checkHashImport() {
+  const hash = window.location.hash || '';
+  if (!hash.startsWith('#import=')) return;
+  const token = hash.slice('#import='.length);
+  if (!token) return;
+  try {
+    const jsonText = await decodeShareToken(token);
+    const imported = parseImportedJson(jsonText);
+    if (imported.length > 0) {
+      state.projects.unshift(...imported);
+      state.activeProjectId = imported[0].id;
+      layoutMaterialFilter = 'all';
+      selected3dIds.clear();
+      fitOnNext3dMount = true;
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+      persistAndRender();
+      showToast(`Imported & saved "${imported[0].name}" from shared link!`);
+    }
+  } catch (err) {
+    showToast(`Could not load shared link: ${err.message}`);
+  }
+}
+
+window.addEventListener('hashchange', checkHashImport);
+
+// Request durable browser storage (prevents Android/Chrome from evicting saved projects)
+requestPersistentStorage();
+
+// Initial Render + check for shared link import
 render();
+checkHashImport();

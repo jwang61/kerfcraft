@@ -20,8 +20,90 @@ export const PART_PALETTE = [
   { bg: '#E5BDD2', border: '#9A4472', text: '#3F162C' },
 ];
 
+export const HARDWOOD_SPECIES_PRESETS = [
+  { species: 'Ash',        cost4: 23.40, cost8: 46.61 },
+  { species: 'Cherry',     cost4: 17.66, cost8: 35.31 },
+  { species: 'Poplar',     cost4: 13.06, cost8: 26.13 },
+  { species: 'Sapele',     cost4: 24.85, cost8: 49.69 },
+  { species: 'Soft Maple', cost4: 21.19, cost8: 42.38 },
+  { species: 'White Oak',  cost4: 38.78, cost8: 77.56 },
+];
+
 export const STOCK_PRESETS = [
+  // Shop Baltic Birch Plywood (4'×8' Full & 4'×4' Half Sheets)
   {
+    category: 'plywood',
+    label: '3/4" Baltic Birch Full (4×8) — $180',
+    type: 'sheet',
+    name: '3/4" Baltic Birch (4×8)',
+    length: 96 * MM_PER_INCH,
+    width: 48 * MM_PER_INCH,
+    thickness: 0.75 * MM_PER_INCH,
+    cost: 180,
+  },
+  {
+    category: 'plywood',
+    label: '3/4" Baltic Birch Half (4×4) — $90',
+    type: 'sheet',
+    name: '3/4" Baltic Birch (4×4)',
+    length: 48 * MM_PER_INCH,
+    width: 48 * MM_PER_INCH,
+    thickness: 0.75 * MM_PER_INCH,
+    cost: 90,
+  },
+  {
+    category: 'plywood',
+    label: '1/2" Baltic Birch Full (4×8) — $140',
+    type: 'sheet',
+    name: '1/2" Baltic Birch (4×8)',
+    length: 96 * MM_PER_INCH,
+    width: 48 * MM_PER_INCH,
+    thickness: 0.5 * MM_PER_INCH,
+    cost: 140,
+  },
+  {
+    category: 'plywood',
+    label: '1/2" Baltic Birch Half (4×4) — $70',
+    type: 'sheet',
+    name: '1/2" Baltic Birch (4×4)',
+    length: 48 * MM_PER_INCH,
+    width: 48 * MM_PER_INCH,
+    thickness: 0.5 * MM_PER_INCH,
+    cost: 70,
+  },
+
+  // Shop 4/4 Rough Hardwood Boards (6"–8" wide, 4' & 8' lengths; 8' presets auto-pair with 4' remainders)
+  ...HARDWOOD_SPECIES_PRESETS.flatMap((h) => [
+    {
+      category: 'hardwood',
+      boardFtLen: 8,
+      species: h.species,
+      label: `4/4 ${h.species} (8') — $${h.cost8.toFixed(2)}`,
+      type: 'lumber',
+      name: `4/4 ${h.species} (8' / 4')`,
+      length: 96 * MM_PER_INCH,
+      width: 7 * MM_PER_INCH, // 6"–8" rough width midpoint (editable)
+      thickness: 1 * MM_PER_INCH,
+      cost: h.cost8,
+      altLengths: [{ length: 48 * MM_PER_INCH, cost: h.cost4 }],
+    },
+    {
+      category: 'hardwood',
+      boardFtLen: 4,
+      species: h.species,
+      label: `4/4 ${h.species} (4') — $${h.cost4.toFixed(2)}`,
+      type: 'lumber',
+      name: `4/4 ${h.species} (4')`,
+      length: 48 * MM_PER_INCH,
+      width: 7 * MM_PER_INCH, // 6"–8" rough width midpoint (editable)
+      thickness: 1 * MM_PER_INCH,
+      cost: h.cost4,
+    },
+  ]),
+
+  // General Workshop Standards
+  {
+    category: 'standard',
     label: '4×8 Sheet (3/4" Plywood)',
     type: 'sheet',
     name: '3/4" Birch Plywood',
@@ -31,6 +113,7 @@ export const STOCK_PRESETS = [
     cost: 78,
   },
   {
+    category: 'standard',
     label: '4×8 Sheet (1/2" Plywood)',
     type: 'sheet',
     name: '1/2" Plywood',
@@ -40,6 +123,7 @@ export const STOCK_PRESETS = [
     cost: 58,
   },
   {
+    category: 'standard',
     label: '4×8 Sheet (1/4" Backer)',
     type: 'sheet',
     name: '1/4" Plywood Backer',
@@ -49,15 +133,17 @@ export const STOCK_PRESETS = [
     cost: 34,
   },
   {
+    category: 'standard',
     label: '5×5 Baltic Birch (18mm)',
     type: 'sheet',
-    name: '18mm Baltic Birch',
+    name: '18mm Baltic Birch (5×5)',
     length: 1525,
     width: 1525,
     thickness: 18,
     cost: 85,
   },
   {
+    category: 'standard',
     label: '4×8 MDF (3/4")',
     type: 'sheet',
     name: '3/4" MDF',
@@ -67,6 +153,7 @@ export const STOCK_PRESETS = [
     cost: 52,
   },
   {
+    category: 'standard',
     label: '2×4 × 8\' SPF Lumber',
     type: 'lumber',
     name: '2×4 SPF',
@@ -76,6 +163,7 @@ export const STOCK_PRESETS = [
     cost: 4.5,
   },
   {
+    category: 'standard',
     label: '1×4 × 8\' Poplar / Pine',
     type: 'lumber',
     name: '1×4 Select Pine',
@@ -85,6 +173,7 @@ export const STOCK_PRESETS = [
     cost: 11,
   },
   {
+    category: 'standard',
     label: '1×6 × 8\' Board',
     type: 'lumber',
     name: '1×6 Select Pine',
@@ -92,15 +181,6 @@ export const STOCK_PRESETS = [
     width: 5.5 * MM_PER_INCH,
     thickness: 0.75 * MM_PER_INCH,
     cost: 16,
-  },
-  {
-    label: '4/4 Hardwood (6" × 8\')',
-    type: 'lumber',
-    name: '4/4 Walnut (6" wide)',
-    length: 96 * MM_PER_INCH,
-    width: 6 * MM_PER_INCH,
-    thickness: 1 * MM_PER_INCH,
-    cost: 48,
   },
 ];
 
@@ -395,6 +475,78 @@ export function saveState(state) {
   } catch (err) {
     console.warn('Failed to persist state:', err);
   }
+}
+
+/**
+ * Request persistent browser storage so Android/Chrome won't evict saved projects.
+ */
+export async function requestPersistentStorage() {
+  try {
+    if (navigator.storage && typeof navigator.storage.persist === 'function') {
+      return await navigator.storage.persist();
+    }
+  } catch {
+    // Ignore on browsers that restrict storage.persist
+  }
+  return false;
+}
+
+function bytesToBase64Url(bytes) {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function base64UrlToBytes(str) {
+  const b64 = str.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((str.length + 3) % 4);
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+/**
+ * Compress a JSON payload into a URL-safe hash token (prefix "z." for deflate-raw, "p." for plain UTF-8).
+ */
+export async function encodeShareToken(jsonString) {
+  const rawBytes = new TextEncoder().encode(jsonString);
+  if (typeof CompressionStream === 'function') {
+    try {
+      const cs = new CompressionStream('deflate-raw');
+      const writer = cs.writable.getWriter();
+      writer.write(rawBytes);
+      writer.close();
+      const compressed = new Uint8Array(await new Response(cs.readable).arrayBuffer());
+      return `z.${bytesToBase64Url(compressed)}`;
+    } catch {
+      // Fallback to uncompressed token
+    }
+  }
+  return `p.${bytesToBase64Url(rawBytes)}`;
+}
+
+/**
+ * Decode a URL-safe share token back into its JSON string.
+ */
+export async function decodeShareToken(token) {
+  const trimmed = String(token || '').trim();
+  if (trimmed.startsWith('z.')) {
+    if (typeof DecompressionStream !== 'function') {
+      throw new Error('This browser cannot decompress shared links — use JSON file import instead.');
+    }
+    const bytes = base64UrlToBytes(trimmed.slice(2));
+    const ds = new DecompressionStream('deflate-raw');
+    const writer = ds.writable.getWriter();
+    writer.write(bytes);
+    writer.close();
+    const decompressed = new Uint8Array(await new Response(ds.readable).arrayBuffer());
+    return new TextDecoder().decode(decompressed);
+  }
+  if (trimmed.startsWith('p.')) {
+    const bytes = base64UrlToBytes(trimmed.slice(2));
+    return new TextDecoder().decode(bytes);
+  }
+  throw new Error('Invalid share link format.');
 }
 
 /**
