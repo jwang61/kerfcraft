@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#b8561e" />
+  <meta name="description" content="Offline-first woodworking cutlist builder & 2D/1D cut optimizer for laptop and Android." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>KerfCraft — Woodworking Cutlist & Optimizer</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Desktop Sidebar -->
+    <aside class="sidebar no-print" aria-label="Primary Navigation">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2"/>
+            <line x1="3" y1="12" x2="21" y2="12"/>
+            <line x1="12" y1="3" x2="12" y2="12"/>
+            <line x1="15" y1="12" x2="15" y2="21"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">KerfCraft</div>
+          <div class="brand-sub">Woodworking Cutlist</div>
+        </div>
+      </div>
+
+      <div class="project-switcher">
+        <label for="desktop-project-select">Project</label>
+        <div class="project-row">
+          <select id="desktop-project-select" aria-label="Select Project"></select>
+          <button class="btn btn-icon" id="btn-manage-projects" title="Manage Projects" aria-label="Manage Projects">⋯</button>
+        </div>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-btn active" data-view="build">
+          <span>📐</span>
+          <span>Parts & Stock</span>
+          <span class="nav-badge" id="badge-parts">0</span>
+        </button>
+        <button class="nav-btn" data-view="assembly3d">
+          <span>🧊</span>
+          <span>3D Assembly</span>
+        </button>
+        <button class="nav-btn" data-view="layouts">
+          <span>🪚</span>
+          <span>Cut Diagrams</span>
+          <span class="nav-badge" id="badge-stock">0</span>
+        </button>
+        <button class="nav-btn" data-view="shop">
+          <span>✅</span>
+          <span>Shop Mode</span>
+          <span class="nav-badge" id="badge-shop">0%</span>
+        </button>
+        <div class="nav-divider"></div>
+        <button class="nav-btn nav-btn-secondary" data-view="export">
+          <span>📋</span>
+          <span>BOM & Export</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="unit-pill-group" role="group" aria-label="Measurement Unit">
+          <button class="unit-pill" data-unit="in-frac" title="Fractional Inches">in ⅛</button>
+          <button class="unit-pill" data-unit="in-dec" title="Decimal Inches">in .0</button>
+          <button class="unit-pill" data-unit="mm" title="Millimeters">mm</button>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-sm" id="btn-theme-desktop" style="flex:1;">🌙 Dark</button>
+          <button class="btn btn-sm btn-primary" id="btn-install-pwa" style="display:none; flex:1;">📲 Install</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="main-area">
+      <!-- Mobile Top Bar -->
+      <header class="mobile-topbar no-print">
+        <div class="brand-icon" style="width:30px;height:30px;border-radius:8px;" aria-hidden="true">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <rect x="3" y="3" width="18" height="18" rx="2"/>
+            <line x1="3" y1="12" x2="21" y2="12"/>
+            <line x1="12" y1="3" x2="12" y2="12"/>
+          </svg>
+        </div>
+        <select id="mobile-project-select" aria-label="Select Project"></select>
+        <button class="btn btn-sm" id="btn-unit-cycle" title="Switch Units">in ⅛</button>
+        <button class="btn btn-icon" data-view="export" title="BOM & Export" aria-label="BOM and Export">📋</button>
+        <button class="btn btn-icon" id="btn-theme-mobile" title="Toggle Theme" aria-label="Toggle Theme">🌙</button>
+        <button class="btn btn-icon" id="btn-manage-projects-mobile" title="Projects" aria-label="Manage Projects">⋯</button>
+      </header>
+
+      <main class="view-container" id="app-main"></main>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Tab Bar (Android / Phone) -->
+  <nav class="bottom-nav no-print" aria-label="Mobile Navigation">
+    <button class="bottom-nav-btn active" data-view="build">
+      <span style="font-size:18px;">📐</span>
+      <span>Parts</span>
+    </button>
+    <button class="bottom-nav-btn" data-view="assembly3d">
+      <span style="font-size:18px;">🧊</span>
+      <span>3D View</span>
+    </button>
+    <button class="bottom-nav-btn" data-view="layouts">
+      <span style="font-size:18px;">🪚</span>
+      <span>Layouts</span>
+    </button>
+    <button class="bottom-nav-btn" data-view="shop">
+      <span style="font-size:18px;">✅</span>
+      <span>Shop</span>
+    </button>
+  </nav>
+
+  <!-- Generic Modal Host -->
+  <div class="modal-backdrop" id="modal-backdrop" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal" id="modal-box"></div>
+  </div>
+
+  <!-- Hidden file input for JSON import -->
+  <input type="file" id="json-file-input" accept=".json,application/json" style="display:none;" />
+
+  <!-- Toast notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

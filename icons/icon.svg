@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#b8561e"/>
+  <rect x="76" y="76" width="360" height="360" rx="28" fill="#f6f3ee"/>
+  <!-- Sheet cut layout motif -->
+  <rect x="104" y="104" width="176" height="148" rx="10" fill="#e6b88a" stroke="#9a5b25" stroke-width="10"/>
+  <rect x="296" y="104" width="112" height="148" rx="10" fill="#b7d3c2" stroke="#3e7b59" stroke-width="10"/>
+  <rect x="104" y="268" width="212" height="140" rx="10" fill="#c6d4eb" stroke="#3b649f" stroke-width="10"/>
+  <rect x="332" y="268" width="76" height="140" rx="10" fill="#efeae1" stroke="#8d7b68" stroke-width="8" stroke-dasharray="14 10"/>
+  <!-- Edge banding accent line -->
+  <line x1="114" y1="118" x2="270" y2="118" stroke="#d9480f" stroke-width="10" stroke-linecap="round"/>
+</svg>

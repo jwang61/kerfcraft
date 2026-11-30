@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>KerfCraft Automated Test Suite</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 820px; margin: 32px auto; padding: 0 16px; background: #faf8f5; color: #222; }
+    .pass { color: #1b6e3c; }
+    .fail { color: #b91c1c; font-weight: 700; }
+    pre { background: #fff; border: 1px solid #ddd; padding: 14px; border-radius: 8px; overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <h1>KerfCraft Unit Test Suite</h1>
+  <div id="summary">Running tests...</div>
+  <pre id="log"></pre>
+
+  <script type="module">
+    import { parseDimension, formatDimension, MM_PER_INCH } from './js/units.js';
+    import { optimizeSheetMaterial } from './js/optimizer-2d.js';
+    import { optimizeLumberMaterial } from './js/optimizer-1d.js';
+    import {
+      buildAssemblyBoxes,
+      computeBoundingBox,
+      computeClearanceBetween,
+      applyFaceExtrude,
+      applyStretchPlane,
+      computeAutoAdjustPlane,
+      snapAxisPosition,
+      sortBoxesBackToFront,
+    } from './js/assembly-math.js';
+    import { createSampleProject, computeProjectPlan, buildProjectExportPayload, parseImportedJson } from './js/store.js';
+
+    const results = [];
+    function test(name, fn) {
+      try {
+        fn();
+        results.push({ name, ok: true });
+      } catch (err) {
+        results.push({ name, ok: false, error: err.message });
+      }
+    }
+    function assert(cond, msg) {
+      if (!cond) throw new Error(msg || 'Assertion failed');
+    }
+    function assertNear(a, b, tol = 0.05, msg = '') {
+      if (Math.abs(a - b) > tol) throw new Error(`${msg} Expected ~${b}, got ${a}`);
+    }
+
+    // 1. Units & Fractional Inch Parsing
+    test('Parses fractional inches, feet+inches, decimal inches, and metric', () => {
+      assertNear(parseDimension('12 3/8', 'in-frac'), 12.375 * MM_PER_INCH, 0.01, '12 3/8');
+      assertNear(parseDimension('12-3/8"', 'in-frac'), 12.375 * MM_PER_INCH, 0.01, '12-3/8"');
+      assertNear(parseDimension('3/4"', 'in-frac'), 0.75 * MM_PER_INCH, 0.01, '3/4"');
+      assertNear(parseDimension("2' 6 1/2\"", 'in-frac'), 30.5 * MM_PER_INCH, 0.01, "2' 6 1/2");
+      assertNear(parseDimension("8'", 'in-frac'), 96 * MM_PER_INCH, 0.01, "8'");
+      assertNear(parseDimension('610mm', 'in-frac'), 610, 0.01, '610mm');
+      assertNear(parseDimension('61.5cm', 'in-frac'), 615, 0.01, '61.5cm');
+      assertNear(parseDimension('1.2m', 'in-frac'), 1200, 0.01, '1.2m');
+      assertNear(parseDimension('450', 'mm'), 450, 0.01, 'bare mm');
+      assert(parseDimension('not-a-size', 'in-frac') === null, 'invalid returns null');
+    });
+
+    test('Formats fractional inches and metric accurately', () => {
+      assert(formatDimension(12.375 * MM_PER_INCH, 'in-frac', 16) === '12 3/8"', '12 3/8"');
+      assert(formatDimension(0.125 * MM_PER_INCH, 'in-frac', 16) === '1/8"', '1/8"');
+      assert(formatDimension(48 * MM_PER_INCH, 'in-frac', 16) === '48"', '48"');
+      assert(formatDimension(610, 'mm') === '610 mm', '610 mm');
+      assert(formatDimension(615, 'cm') === '61.5 cm', '61.5 cm');
+    });
+
+    // 2. 2D Sheet Optimizer
+    test('2D optimizer places non-overlapping pieces within sheet bounds respecting kerf & trim', () => {
+      const stock = { id: 's1', name: '4x8 Ply', length: 96 * MM_PER_INCH, width: 48 * MM_PER_INCH, thickness: 19, cost: 75 };
+      const parts = [
+        { id: 'p1', name: 'Side', length: 60 * MM_PER_INCH, width: 12 * MM_PER_INCH, qty: 2, grainLocked: true },
+        { id: 'p2', name: 'Shelf', length: 34 * MM_PER_INCH, width: 11.5 * MM_PER_INCH, qty: 5, grainLocked: true },
+        { id: 'p3', name: 'Kick', length: 34 * MM_PER_INCH, width: 4 * MM_PER_INCH, qty: 2, grainLocked: false },
+      ];
+      const kerf = 0.125 * MM_PER_INCH;
+      const trim = 0.25 * MM_PER_INCH;
+      const res = optimizeSheetMaterial(parts, stock, { kerf, trim });
+
+      assert(res.unplaced.length === 0, 'all parts placed');
+      assert(res.sheets.length === 1, `expected 1 sheet, got ${res.sheets.length}`);
+      assert(res.totalParts === 9, '9 total pieces');
+
+      // Verify bounds and zero overlap with kerf margin
+      for (const sh of res.sheets) {
+        for (const p of sh.placements) {
+          assert(p.x >= trim - 1e-4 && p.y >= trim - 1e-4, 'respects left/top trim');
+          assert(p.x + p.placedW <= sh.sheetLength - trim + 1e-4, 'fits sheet length');
+          assert(p.y + p.placedH <= sh.sheetWidth - trim + 1e-4, 'fits sheet width');
+          if (p.grainLocked) assert(!p.rotated, 'grain-locked piece was not rotated');
+        }
+        for (let i = 0; i < sh.placements.length; i++) {
+          for (let j = i + 1; j < sh.placements.length; j++) {
+            const a = sh.placements[i];
+            const b = sh.placements[j];
+            const sepX = a.x + a.placedW + kerf <= b.x + 1e-3 || b.x + b.placedW + kerf <= a.x + 1e-3;
+            const sepY = a.y + a.placedH + kerf <= b.y + 1e-3 || b.y + b.placedH + kerf <= a.y + 1e-3;
+            assert(sepX || sepY, `Overlap/kerf violation between ${a.name} and ${b.name}`);
+          }
+        }
+      }
+    });
+
+    test('2D optimizer respects grain lock vs rotation on edge cases', () => {
+      const stock = { id: 's1', name: '4x8', length: 96 * MM_PER_INCH, width: 48 * MM_PER_INCH, thickness: 19, cost: 70 };
+      const locked = optimizeSheetMaterial(
+        [{ id: 'p1', name: 'Tall', length: 40 * MM_PER_INCH, width: 60 * MM_PER_INCH, qty: 1, grainLocked: true }],
+        stock,
+        { kerf: 3, trim: 0 }
+      );
+      assert(locked.unplaced.length === 1, 'grain-locked 40x60 cannot fit 96x48 sheet');
+
+      const unlocked = optimizeSheetMaterial(
+        [{ id: 'p1', name: 'Tall', length: 40 * MM_PER_INCH, width: 60 * MM_PER_INCH, qty: 1, grainLocked: false }],
+        stock,
+        { kerf: 3, trim: 0 }
+      );
+      assert(unlocked.unplaced.length === 0 && unlocked.sheets[0].placements[0].rotated === true, 'unlocked rotates 90 deg and fits');
+    });
+
+    // 3. 1D Lumber Optimizer
+    test('1D lumber optimizer accounts for saw kerf and minimizes board count', () => {
+      const stock = { id: 'l1', name: '2x4x8', length: 96 * MM_PER_INCH, width: 3.5 * MM_PER_INCH, thickness: 1.5 * MM_PER_INCH, cost: 5 };
+      const kerf = 0.125 * MM_PER_INCH;
+      // Two 48" cuts CANNOT fit on one 96" board once 1/8" kerf is counted!
+      const tight = optimizeLumberMaterial(
+        [{ id: 'b1', name: 'Half', length: 48 * MM_PER_INCH, qty: 2 }],
+        stock,
+        { kerf, endTrim: 0 }
+      );
+      assert(tight.boards.length === 2, `expected 2 boards due to kerf, got ${tight.boards.length}`);
+
+      // Two 47.75" cuts DO fit on one 96" board with 1/8" kerf (47.75 + 0.125 + 47.75 = 95.625)
+      const fits = optimizeLumberMaterial(
+        [{ id: 'b2', name: 'Slightly Shorter', length: 47.75 * MM_PER_INCH, qty: 2 }],
+        stock,
+        { kerf, endTrim: 0 }
+      );
+      assert(fits.boards.length === 1, `expected 1 board, got ${fits.boards.length}`);
+    });
+
+    // 4. Sample Project Plan + Edge Banding + JSON Round-Trip
+    test('Sample project plan computes sheets, boards, edge banding, and JSON round-trip', () => {
+      const sample = createSampleProject();
+      const plan = computeProjectPlan(sample);
+      assert(plan.unplacedAll.length === 0, 'sample project has 0 unplaced parts');
+      assert(plan.summary.totalSheets === 2, `expected 2 sheets (1x 3/4", 1x 1/4"), got ${plan.summary.totalSheets}`);
+      assert(plan.summary.totalBoards >= 4, 'expected lumber boards');
+      assert(plan.summary.edgeBandingNetMm > 0, 'edge banding calculated');
+
+      const json = buildProjectExportPayload(sample);
+      const imported = parseImportedJson(json);
+      assert(imported.length === 1 && imported[0].name === sample.name, 'JSON round-trip succeeded');
+      assert(imported[0].parts.length === sample.parts.length, 'all parts preserved');
+    });
+
+    // 5. 3D Assembly Geometry, Extrude, Combined Rulers & Clearance
+    test('3D sample bookcase builds 19 boxes with exact combined dimensions and shelf clearance', () => {
+      const sample = createSampleProject();
+      const boxes = buildAssemblyBoxes(sample);
+      assert(boxes.length === 19, `expected 19 3D boxes, got ${boxes.length}`);
+
+      const sides = boxes.filter((b) => b.name === 'Side Panel');
+      assert(sides.length === 2, '2 side panels');
+      const sidesBB = computeBoundingBox(sides);
+      assertNear(sidesBB.dx, 36 * MM_PER_INCH, 0.1, 'combined bookcase width 36"');
+      assertNear(sidesBB.dy, 60 * MM_PER_INCH, 0.1, 'combined bookcase height 60"');
+
+      const clr = computeClearanceBetween(sides[0], sides[1]);
+      assertNear(clr.x.gap, 34.5 * MM_PER_INCH, 0.1, 'interior opening between side panels is 34.5"');
+
+      const shelves = boxes.filter((b) => b.name === 'Adjustable Shelf');
+      const shelfGap = computeClearanceBetween(shelves[0], shelves[1]);
+      assertNear(shelfGap.y.gap, 10.25 * MM_PER_INCH, 0.1, 'vertical clearance between shelves (11" - 3/4")');
+    });
+
+    test('3D face extrude updates length/width, locks stock thickness, and snaps positions', () => {
+      const sample = createSampleProject();
+      const boxes = buildAssemblyBoxes(sample);
+      const shelf = boxes.find((b) => b.name === 'Adjustable Shelf');
+
+      // Shelf is flat (L_X_W_Z): X=L, Y=T, Z=W
+      const extX = applyFaceExtrude(shelf, 'x', 1, 2 * MM_PER_INCH);
+      assert(extX && extX.role === 'L', 'X face extrudes Length');
+      assertNear(extX.newValue, 36.375 * MM_PER_INCH, 0.1, 'extended length by 2"');
+
+      const extNegX = applyFaceExtrude(shelf, 'x', -1, -1 * MM_PER_INCH);
+      assert(extNegX && extNegX.posShift.x < 0, 'dragging -X face outward shifts X negatively');
+
+      const extY = applyFaceExtrude(shelf, 'y', 1, 10);
+      assert(extY === null, 'thickness face cannot extrude past stock thickness');
+
+      // Neighbor snapping
+      const snapped = snapAxisPosition(14.8 * MM_PER_INCH, 100, 'y', boxes, 18);
+      assertNear(snapped, 15 * MM_PER_INCH, 0.1, 'snaps to adjacent shelf face');
+
+      // Back-to-front topological sort produces all boxes
+      const sorted = sortBoxesBackToFront(boxes, { x: 1800, y: 1200, z: 2400 });
+      assert(sorted.length === boxes.length, 'topological sort returns every box');
+    });
+
+    test('Stretch Plane auto-adjusts connected parts on width, height, and depth changes while preserving thickness', () => {
+      const proj = createSampleProject();
+      const origBoxes = buildAssemblyBoxes(proj);
+      const origBB = computeBoundingBox(origBoxes);
+      const origSides = origBoxes.filter((b) => b.name === 'Side Panel');
+      const origShelves = origBoxes.filter((b) => b.name === 'Adjustable Shelf');
+      assertNear(origBB.dx, 36 * MM_PER_INCH, 0.1, 'initial width 36"');
+
+      // 1. Widen bookcase by +6" (36" -> 42")
+      const planeX = origBB.minX + origBB.dx * 0.82;
+      applyStretchPlane(proj, 'x', planeX, 6 * MM_PER_INCH, 1);
+      const wideBoxes = buildAssemblyBoxes(proj);
+      const wideBB = computeBoundingBox(wideBoxes);
+      assertNear(wideBB.dx, 42 * MM_PER_INCH, 0.1, 'overall width grew to 42"');
+
+      const wideSides = wideBoxes.filter((b) => b.name === 'Side Panel');
+      assertNear(wideSides[0].dx, 0.75 * MM_PER_INCH, 0.05, '3/4" side thickness preserved');
+      assertNear(wideSides[1].dx, 0.75 * MM_PER_INCH, 0.05, 'right side thickness preserved');
+      assertNear(wideSides[1].x, 41.25 * MM_PER_INCH, 0.1, 'right side panel shifted flush to 41.25"');
+
+      const wideShelves = wideBoxes.filter((b) => b.name === 'Adjustable Shelf');
+      assertNear(wideShelves[0].partLength, origShelves[0].partLength + 6 * MM_PER_INCH, 0.1, 'shelves stretched by +6"');
+      const wideClr = computeClearanceBetween(wideSides[0], wideSides[1]);
+      assertNear(wideClr.x.gap, 40.5 * MM_PER_INCH, 0.1, 'interior opening grew to 40.5"');
+
+      // 2. Raise bookcase height by +12" (60" -> 72")
+      const planeY = wideBB.minY + wideBB.dy * 0.82;
+      applyStretchPlane(proj, 'y', planeY, 12 * MM_PER_INCH, 1);
+      const tallBoxes = buildAssemblyBoxes(proj);
+      const tallBB = computeBoundingBox(tallBoxes);
+      assertNear(tallBB.dy, 72 * MM_PER_INCH, 0.1, 'overall height grew to 72"');
+      const topPanel = tallBoxes.find((b) => b.name === 'Top / Bottom Panel' && b.y > 50 * MM_PER_INCH);
+      assertNear(topPanel.y + topPanel.dy, 72 * MM_PER_INCH, 0.1, 'top panel shifted flush to 72"');
+      assertNear(topPanel.dy, 0.75 * MM_PER_INCH, 0.05, 'top panel thickness preserved');
+
+      // 3. Deepen bookcase by +3" (carcass 11.25" -> 14.25", front face frame shifts forward +3")
+      const sidePanel = tallBoxes.find((b) => b.name === 'Side Panel');
+      const planeZ = computeAutoAdjustPlane(sidePanel, 'z', 1);
+      applyStretchPlane(proj, 'z', planeZ, 3 * MM_PER_INCH, 1);
+      const deepBoxes = buildAssemblyBoxes(proj);
+      const deepSide = deepBoxes.find((b) => b.name === 'Side Panel');
+      const deepStile = deepBoxes.find((b) => b.name === 'Face Frame Stile');
+      assertNear(deepSide.dz, 14.25 * MM_PER_INCH, 0.1, 'side panel deepened to 14.25"');
+      assertNear(deepStile.z, 14.25 * MM_PER_INCH, 0.1, 'face frame stile shifted flush to front of deepened side');
+    });
+
+    const passed = results.filter((r) => r.ok).length;
+    const failed = results.length - passed;
+    const summaryEl = document.getElementById('summary');
+    summaryEl.innerHTML = `<strong class="${failed === 0 ? 'pass' : 'fail'}">${passed}/${results.length} tests passed (${failed} failed)</strong>`;
+    document.getElementById('log').textContent = results
+      .map((r) => `${r.ok ? 'PASS' : 'FAIL'} — ${r.name}${r.error ? `\n      ${r.error}` : ''}`)
+      .join('\n');
+    window.__TEST_SUMMARY__ = { passed, failed, total: results.length, results };
+  </script>
+</body>
+</html>
