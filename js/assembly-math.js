@@ -440,3 +440,211 @@ export function sortBoxesBackToFront(boxes, camPos) {
 
   return ordered;
 }
+
+/**
+ * Adjust mating part dimensions and 3D assembly placements when a stock material's
+ * thickness changes (e.g. 1/2" <-> 3/4" plywood) so the overall outer assembly
+ * bounding box stays intact and butt/inset joints remain flush.
+ *
+ * Updates `stock.thickness`, affected `project.parts` (length/width), and
+ * `project.assembly3d` coordinates in place. Only pieces explicitly placed in
+ * `project.assembly3d` are considered.
+ *
+ * @param {object} project
+ * @param {string} stockId
+ * @param {number} newThicknessMm
+ * @param {object} opts — { minDimMm?: number, clearanceTolMm?: number }
+ * @returns {{ adjustedParts: number, movedInstances: number, deltaT: number }}
+ */
+export function applyStockThicknessChange(project, stockId, newThicknessMm, opts = {}) {
+  const stock = project?.stocks?.find((s) => s.id === stockId);
+  if (!stock || !Number.isFinite(newThicknessMm) || newThicknessMm <= 0) {
+    return { adjustedParts: 0, movedInstances: 0, deltaT: 0 };
+  }
+
+  const oldT = Number(stock.thickness) || 19.05;
+  const deltaT = newThicknessMm - oldT;
+  if (Math.abs(deltaT) < 1e-4) {
+    stock.thickness = newThicknessMm;
+    return { adjustedParts: 0, movedInstances: 0, deltaT: 0 };
+  }
+
+  const placements = project.assembly3d;
+  if (!placements || typeof placements !== 'object' || Object.keys(placements).length === 0) {
+    stock.thickness = newThicknessMm;
+    return { adjustedParts: 0, movedInstances: 0, deltaT };
+  }
+
+  // Build boxes using OLD thickness, keeping only explicitly placed 3D instances
+  const placedBoxes = buildAssemblyBoxes(project).filter((b) => {
+    const pl = placements[b.instanceId];
+    return pl && Number.isFinite(pl.x) && Number.isFinite(pl.y) && Number.isFinite(pl.z);
+  });
+
+  if (placedBoxes.length === 0) {
+    stock.thickness = newThicknessMm;
+    return { adjustedParts: 0, movedInstances: 0, deltaT };
+  }
+
+  const bb = computeBoundingBox(placedBoxes);
+  const partMap = new Map(project.parts.map((p) => [p.id, p]));
+  const EPS = 0.5;
+  const clearanceTol = opts.clearanceTolMm ?? 4; // preserves small slip-fit gaps (e.g. 1/16" shelf clearance)
+  const minDimMm = opts.minDimMm ?? 12;
+  const round6 = (v) => Math.round(v * 1e6) / 1e6;
+
+  // Per-instance position shifts and per-(partId, role) dimension deltas collected before mutating
+  const posShifts = new Map(); // instanceId -> { x, y, z }
+  const partDimDeltas = new Map(); // `${partId}:${role}` -> deltaMm
+
+  const getShift = (id) => {
+    let s = posShifts.get(id);
+    if (!s) {
+      s = { x: 0, y: 0, z: 0 };
+      posShifts.set(id, s);
+    }
+    return s;
+  };
+
+  const axes = ['x', 'y', 'z'];
+  const otherAxesMap = { x: ['y', 'z'], y: ['x', 'z'], z: ['x', 'y'] };
+
+  for (const axis of axes) {
+    const dKey = `d${axis}`;
+    const [uAxis, vAxis] = otherAxesMap[axis];
+    const duKey = `d${uAxis}`;
+    const dvKey = `d${vAxis}`;
+
+    const bbMin = bb[`min${axis.toUpperCase()}`];
+    const bbMax = bb[`max${axis.toUpperCase()}`];
+
+    // 1. Identify thickening panels along `axis` and determine how their min/max faces move
+    const panelMoves = new Map(); // instanceId -> { box, moveMin, moveMax }
+    for (const b of placedBoxes) {
+      if (b.stockId !== stockId || b.axisRole[axis] !== 'T') continue;
+      const bMin = b[axis];
+      const bMax = bMin + b[dKey];
+      const atLow = Math.abs(bMin - bbMin) <= EPS;
+      const atHigh = Math.abs(bMax - bbMax) <= EPS;
+
+      let moveMin = 0;
+      let moveMax = deltaT;
+      if (atHigh && !atLow) {
+        // Anchored to outer high face: grow/shrink inward so outer boundary stays fixed
+        moveMin = -deltaT;
+        moveMax = 0;
+        getShift(b.instanceId)[axis] += moveMin;
+      }
+      panelMoves.set(b.instanceId, { box: b, moveMin, moveMax });
+    }
+
+    if (panelMoves.size === 0) continue;
+
+    // 2. For every non-thickening box on this axis, check if its min/max ends abut a moving panel face
+    for (const b of placedBoxes) {
+      if (panelMoves.has(b.instanceId)) continue;
+
+      const bMin = b[axis];
+      const bMax = bMin + b[dKey];
+      const bUMin = b[uAxis];
+      const bUMax = bUMin + b[duKey];
+      const bVMin = b[vAxis];
+      const bVMax = bVMin + b[dvKey];
+
+      let bestMinGap = Infinity;
+      let deltaMin = 0;
+      let bestMaxGap = Infinity;
+      let deltaMax = 0;
+
+      for (const { box: p, moveMin, moveMax } of panelMoves.values()) {
+        // Require positive 2D contact/projected overlap in the two perpendicular axes
+        const ovU = Math.min(bUMax, p[uAxis] + p[duKey]) - Math.max(bUMin, p[uAxis]);
+        const ovV = Math.min(bVMax, p[vAxis] + p[dvKey]) - Math.max(bVMin, p[vAxis]);
+        if (ovU <= EPS || ovV <= EPS) continue;
+
+        const pMin = p[axis];
+        const pMax = pMin + p[dKey];
+
+        // Does b's low end (bMin) butt against p's high face (pMax)?
+        if (Math.abs(moveMax) > 1e-4) {
+          const gap = bMin - pMax;
+          if (gap >= -EPS && gap <= clearanceTol && Math.abs(gap) < bestMinGap) {
+            bestMinGap = Math.abs(gap);
+            deltaMin = moveMax;
+          }
+        }
+
+        // Does b's high end (bMax) butt against p's low face (pMin)?
+        if (Math.abs(moveMin) > 1e-4) {
+          const gap = pMin - bMax;
+          if (gap >= -EPS && gap <= clearanceTol && Math.abs(gap) < bestMaxGap) {
+            bestMaxGap = Math.abs(gap);
+            deltaMax = moveMin;
+          }
+        }
+      }
+
+      if (Math.abs(deltaMin) < 1e-4 && Math.abs(deltaMax) < 1e-4) continue;
+
+      const role = b.axisRole[axis];
+      const canExtrude = role === 'L' || (role === 'W' && b.stockType === 'sheet');
+
+      if (canExtrude) {
+        const dimDelta = deltaMax - deltaMin;
+        if (Math.abs(deltaMin) > 1e-4) {
+          getShift(b.instanceId)[axis] += deltaMin;
+        }
+        if (Math.abs(dimDelta) > 1e-4) {
+          const key = `${b.partId}:${role}`;
+          const prev = partDimDeltas.get(key);
+          if (prev === undefined || Math.abs(dimDelta) > Math.abs(prev)) {
+            partDimDeltas.set(key, dimDelta);
+          }
+        }
+      } else {
+        // Non-extrudable along this axis (e.g. lumber width or another stock's thickness): shift to stay flush
+        if (Math.abs(deltaMin) > 1e-4 && Math.abs(deltaMax) < 1e-4) {
+          getShift(b.instanceId)[axis] += deltaMin;
+        } else if (Math.abs(deltaMax) > 1e-4 && Math.abs(deltaMin) < 1e-4) {
+          getShift(b.instanceId)[axis] += deltaMax;
+        }
+      }
+    }
+  }
+
+  // 3. Apply stock thickness, part dimension adjustments, and 3D placement shifts atomically
+  stock.thickness = newThicknessMm;
+
+  const adjustedPartIds = new Set();
+  for (const [key, dimDelta] of partDimDeltas.entries()) {
+    const [partId, role] = key.split(':');
+    const part = partMap.get(partId);
+    if (!part) continue;
+    const field = role === 'L' ? 'length' : 'width';
+    const nextVal = round6(Math.max(minDimMm, Number(part[field]) + dimDelta));
+    if (Math.abs(nextVal - Number(part[field])) > 1e-4) {
+      part[field] = nextVal;
+      adjustedPartIds.add(partId);
+    }
+  }
+
+  let movedInstances = 0;
+  for (const [instanceId, shift] of posShifts.entries()) {
+    const pl = placements[instanceId];
+    if (!pl) continue;
+    let moved = false;
+    for (const axis of axes) {
+      if (Math.abs(shift[axis]) > 1e-4) {
+        pl[axis] = round6((Number(pl[axis]) || 0) + shift[axis]);
+        moved = true;
+      }
+    }
+    if (moved) movedInstances++;
+  }
+
+  return {
+    adjustedParts: adjustedPartIds.size,
+    movedInstances,
+    deltaT,
+  };
+}

@@ -28,6 +28,7 @@
       computeAutoAdjustPlane,
       snapAxisPosition,
       sortBoxesBackToFront,
+      applyStockThicknessChange,
     } from './js/assembly-math.js';
     import {
       createSampleProject,
@@ -298,6 +299,97 @@
       const decoded = await decodeShareToken(token);
       const imported = parseImportedJson(decoded);
       assert(imported.length === 1 && imported[0].name === sample.name && imported[0].parts.length === sample.parts.length, 'share token round-trip preserved project');
+    });
+
+    test('Stock thickness change preserves outer assembly dimensions on stool (1/2" <-> 3/4"), bookcase, and pinwheel box', () => {
+      const I = MM_PER_INCH;
+      const assertNoOverlaps = (boxes, label) => {
+        for (let i = 0; i < boxes.length; i++) {
+          for (let j = i + 1; j < boxes.length; j++) {
+            const a = boxes[i], b = boxes[j];
+            const ox = Math.min(a.x + a.dx, b.x + b.dx) - Math.max(a.x, b.x);
+            const oy = Math.min(a.y + a.dy, b.y + b.dy) - Math.max(a.y, b.y);
+            const oz = Math.min(a.z + a.dz, b.z + b.dz) - Math.max(a.z, b.z);
+            assert(!(ox > 0.1 && oy > 0.1 && oz > 0.1), `${label}: overlap between ${a.instanceId} and ${b.instanceId}`);
+          }
+        }
+      };
+
+      // 1. Dog Step Stool: 12" x 12" x 4" in 1/2" -> 3/4" -> 1/2"
+      const stool = {
+        stocks: [{ id: 's1', type: 'sheet', name: '1/2" BB', length: 24 * I, width: 24 * I, thickness: 0.5 * I, cost: 18 }],
+        parts: [
+          { id: 'top', name: 'Top', stockId: 's1', length: 12 * I, width: 12 * I, qty: 1 },
+          { id: 'fb', name: 'Front/Back', stockId: 's1', length: 12 * I, width: 3.5 * I, qty: 2 },
+          { id: 'lr', name: 'Left/Right', stockId: 's1', length: 11 * I, width: 3.5 * I, qty: 2 },
+        ],
+        assembly3d: {
+          top__1: { x: 0, y: 3.5 * I, z: 0, orient: 'L_X_W_Z' },
+          fb__1:  { x: 0, y: 0, z: 0, orient: 'L_X_W_Y' },
+          fb__2:  { x: 0, y: 0, z: 11.5 * I, orient: 'L_X_W_Y' },
+          lr__1:  { x: 0, y: 0, z: 0.5 * I, orient: 'L_Z_W_Y' },
+          lr__2:  { x: 11.5 * I, y: 0, z: 0.5 * I, orient: 'L_Z_W_Y' },
+        },
+      };
+
+      applyStockThicknessChange(stool, 's1', 0.75 * I);
+      let boxes = buildAssemblyBoxes(stool);
+      let bb = computeBoundingBox(boxes);
+      assertNear(bb.dx, 12 * I, 0.05, 'stool 3/4" W');
+      assertNear(bb.dy, 4 * I, 0.05, 'stool 3/4" H');
+      assertNear(bb.dz, 12 * I, 0.05, 'stool 3/4" D');
+      assertNear(stool.parts[0].length, 12 * I, 0.05, 'top stays 12"');
+      assertNear(stool.parts[1].width, 3.25 * I, 0.05, 'FB side height shrinks to 3.25"');
+      assertNear(stool.parts[2].length, 10.5 * I, 0.05, 'LR side length shrinks to 10.5"');
+      assertNear(stool.parts[2].width, 3.25 * I, 0.05, 'LR side height shrinks to 3.25"');
+      assertNoOverlaps(boxes, 'stool 3/4"');
+
+      // Round-trip back to 1/2"
+      applyStockThicknessChange(stool, 's1', 0.5 * I);
+      boxes = buildAssemblyBoxes(stool);
+      bb = computeBoundingBox(boxes);
+      assertNear(bb.dx, 12 * I, 0.05, 'stool round-trip W');
+      assertNear(bb.dy, 4 * I, 0.05, 'stool round-trip H');
+      assertNear(bb.dz, 12 * I, 0.05, 'stool round-trip D');
+      assertNear(stool.parts[1].width, 3.5 * I, 0.05, 'FB returns to 3.5"');
+      assertNear(stool.parts[2].length, 11 * I, 0.05, 'LR returns to 11"');
+      assertNoOverlaps(boxes, 'stool 1/2" round-trip');
+
+      // 2. Sample Bookcase: 3/4" Birch Plywood -> 1/2"
+      const bc = createSampleProject();
+      const ply34 = bc.stocks[0];
+      applyStockThicknessChange(bc, ply34.id, 0.5 * I);
+      const bcBoxes = buildAssemblyBoxes(bc);
+      const bcSides = bcBoxes.filter((b) => b.name === 'Side Panel');
+      assertNear(computeBoundingBox(bcSides).dx, 36 * I, 0.1, 'bookcase width stays 36"');
+      assertNear(computeBoundingBox(bcSides).dy, 60 * I, 0.1, 'bookcase height stays 60"');
+      const bcTopBot = bc.parts.find((p) => p.name === 'Top / Bottom Panel');
+      const bcShelf = bc.parts.find((p) => p.name === 'Adjustable Shelf');
+      assertNear(bcTopBot.length, 35 * I, 0.1, 'top/bottom grows to 35"');
+      assertNear(bcShelf.length, 34.875 * I, 0.1, 'shelf grows to 34 7/8" keeping 1/16" clearance');
+      const bcTopBox = bcBoxes.find((b) => b.name === 'Top / Bottom Panel' && b.y > 50 * I);
+      assertNear(bcTopBox.y + bcTopBox.dy, 60 * I, 0.1, 'top panel stays flush at 60"');
+
+      // 3. Pinwheel 4-identical-sides box (qty: 4 shared partId) 3/4" -> 1/2"
+      const pinwheel = {
+        stocks: [{ id: 's1', type: 'sheet', name: '3/4" Ply', length: 24 * I, width: 24 * I, thickness: 0.75 * I, cost: 20 }],
+        parts: [
+          { id: 'side', name: 'Pinwheel Side', stockId: 's1', length: 11.25 * I, width: 3.25 * I, qty: 4 },
+        ],
+        assembly3d: {
+          side__1: { x: 0,        y: 0, z: 11.25 * I, orient: 'L_X_W_Y' },
+          side__2: { x: 11.25 * I, y: 0, z: 0.75 * I,  orient: 'L_Z_W_Y' },
+          side__3: { x: 0.75 * I,  y: 0, z: 0,         orient: 'L_X_W_Y' },
+          side__4: { x: 0,        y: 0, z: 0,         orient: 'L_Z_W_Y' },
+        },
+      };
+      applyStockThicknessChange(pinwheel, 's1', 0.5 * I);
+      const pwBoxes = buildAssemblyBoxes(pinwheel);
+      const pwBB = computeBoundingBox(pwBoxes);
+      assertNear(pwBB.dx, 12 * I, 0.05, 'pinwheel W stays 12"');
+      assertNear(pwBB.dz, 12 * I, 0.05, 'pinwheel D stays 12"');
+      assertNear(pinwheel.parts[0].length, 11.5 * I, 0.05, 'shared pinwheel part length grows once to 11.5"');
+      assertNoOverlaps(pwBoxes, 'pinwheel 1/2"');
     });
 
     const passed = results.filter((r) => r.ok).length;

@@ -36,6 +36,7 @@ import {
   getOrientedDims,
   applyStretchPlane,
   computeAutoAdjustPlane,
+  applyStockThicknessChange,
 } from './assembly-math.js';
 import { AssemblyViewer3D } from './viewer-3d.js';
 
@@ -526,6 +527,7 @@ function pushUndo3d(proj) {
   ensureProject3dFields(proj);
   undoStack3d.push({
     projectId: proj.id,
+    stocks: structuredClone(proj.stocks),
     parts: structuredClone(proj.parts),
     assembly3d: structuredClone(proj.assembly3d),
   });
@@ -553,6 +555,7 @@ function performUndo3d() {
     showToast('Nothing to undo');
     return;
   }
+  if (Array.isArray(snap.stocks)) proj.stocks = snap.stocks;
   proj.parts = snap.parts;
   proj.assembly3d = snap.assembly3d;
   proj.updatedAt = new Date().toISOString();
@@ -1812,8 +1815,8 @@ function renderExportView(proj, plan) {
   return `
     <div class="page-header">
       <div>
-        <h1>Bill of Materials & Transfer</h1>
-        <p>Shopping list, cost estimate, printable workshop sheets, and JSON sync between laptop & Android.</p>
+        <h1>Bill of Materials & Import / Export</h1>
+        <p>Shopping list, cost estimate, printable workshop sheets, and moving projects between devices.</p>
       </div>
       <div class="header-actions no-print">
         <button class="btn btn-primary" id="btn-print-bom">🖨️ Print Shop Sheet</button>
@@ -1849,21 +1852,25 @@ function renderExportView(proj, plan) {
 
     <section class="card no-print">
       <div class="card-header">
-        <h2 class="card-title">Sync & Port Projects (Laptop ↔ Android)</h2>
+        <h2 class="card-title">Import & Export Projects</h2>
       </div>
       <div class="card-body">
-        <p style="margin:0 0 12px; color:var(--ink-soft); font-size:13.5px;">
-          Projects auto-save locally on each device. To port a project to your phone or another URL (e.g. <code>localhost</code> → GitHub Pages), copy a direct <strong>Share Link</strong>, copy/paste JSON, or export a <code>.json</code> file.
+        <p style="margin:0 0 14px; color:var(--ink-soft); font-size:13.5px;">
+          Projects auto-save locally in this browser. To move a project between devices, use <strong>either</strong> a <code>.json</code> file <strong>or</strong> text (Share Link, Share Code, or JSON) — you only need one.
         </p>
+        <div style="font-size:11.5px; font-weight:700; text-transform:uppercase; color:var(--ink-muted); margin-bottom:6px;">Import</div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
+          <button class="btn btn-primary" id="btn-paste-json">📥 Import from Text (Link / Code / JSON)</button>
+          <button class="btn" id="btn-import-json">📂 Import .json File</button>
+        </div>
+        <div style="font-size:11.5px; font-weight:700; text-transform:uppercase; color:var(--ink-muted); margin-bottom:6px;">Export & Share</div>
         <div style="display:flex; flex-wrap:wrap; gap:8px;">
-          <button class="btn btn-primary" id="btn-copy-share-link">🔗 Copy Share Link</button>
-          <button class="btn" id="btn-copy-all-json">📋 Copy All JSON</button>
-          <button class="btn" id="btn-paste-json">📥 Paste JSON / Link</button>
-          <button class="btn" id="btn-export-project">⬇️ Export Project (.json)</button>
-          <button class="btn" id="btn-export-all">📦 Backup All (.json)</button>
-          <button class="btn" id="btn-import-json">⬆️ Import File</button>
-          ${navigator.share ? `<button class="btn" id="btn-share-json">📤 Share</button>` : ''}
-          <button class="btn" id="btn-export-csv">📊 Export CSV</button>
+          <button class="btn" id="btn-copy-share-link">🔗 Copy Share Link</button>
+          <button class="btn" id="btn-copy-all-json">📋 Copy All as JSON</button>
+          <button class="btn" id="btn-export-project">⬇️ Download Project (.json)</button>
+          <button class="btn" id="btn-export-all">📦 Download All (.json)</button>
+          <button class="btn" id="btn-export-csv">📊 Download Cutlist (.csv)</button>
+          ${navigator.share ? `<button class="btn" id="btn-share-json">📤 Share File</button>` : ''}
         </div>
       </div>
     </section>
@@ -1949,19 +1956,19 @@ async function copyProjectShareLink(proj) {
 function openPasteImportModal() {
   openModal(`
     <div class="modal-head">
-      <h2>Paste Project JSON or Share Link</h2>
+      <h2>Import from Text</h2>
       <button class="btn btn-icon" id="modal-close">✕</button>
     </div>
     <form id="paste-import-form">
       <div class="modal-body">
         <div class="field">
-          <label for="paste-import-ta">Paste copied JSON backup or a KerfCraft #import link</label>
-          <textarea class="input" id="paste-import-ta" rows="7" required placeholder="Paste JSON from Copy All JSON, or a https://.../#import=... link" style="font-family:var(--font-mono);font-size:12px;"></textarea>
+          <label for="paste-import-ta">Paste a Share Link, Share Code (<code>z.…</code>), or Project JSON</label>
+          <textarea class="input" id="paste-import-ta" rows="7" required placeholder="Paste a https://.../#import=... Share Link, a z.... Share Code, or raw JSON" style="font-family:var(--font-mono);font-size:12px;"></textarea>
         </div>
       </div>
       <div class="modal-foot">
         <button type="button" class="btn" id="modal-cancel">Cancel</button>
-        <button type="submit" class="btn btn-primary">Import & Save</button>
+        <button type="submit" class="btn btn-primary">Import Project</button>
       </div>
     </form>
   `);
@@ -2113,6 +2120,15 @@ function openStockModal(existing) {
   let activeAltLengths = Array.isArray(initial.altLengths) ? structuredClone(initial.altLengths) : [];
   let presetTab = 'plywood'; // 'plywood' | 'hardwood' | 'standard'
   let hardwoodLenFt = 8;     // 8 | 4
+  const hasPlacedPartsForStock = isEdit && proj.parts.some((p) => {
+    if (p.stockId !== existing.id) return false;
+    const qty = Math.max(0, Math.floor(Number(p.qty) || 0));
+    for (let i = 1; i <= qty; i++) {
+      const pl = proj.assembly3d?.[`${p.id}__${i}`];
+      if (pl && Number.isFinite(pl.x) && Number.isFinite(pl.y) && Number.isFinite(pl.z)) return true;
+    }
+    return false;
+  });
 
   openModal(`
     <div class="modal-head">
@@ -2169,10 +2185,28 @@ function openStockModal(existing) {
         </div>
 
         <div class="field">
-          <label for="stk-thk">Thickness</label>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <label for="stk-thk" style="margin:0;">Thickness</label>
+            <div class="preset-chips" id="stk-thk-chips" style="display:${initial.type === 'sheet' ? 'flex' : 'none'};">
+              <button type="button" class="chip" data-quick-thk="${0.25 * MM_PER_INCH}">1/4"</button>
+              <button type="button" class="chip" data-quick-thk="${0.5 * MM_PER_INCH}">1/2"</button>
+              <button type="button" class="chip" data-quick-thk="${0.75 * MM_PER_INCH}">3/4"</button>
+            </div>
+          </div>
           <input class="input" id="stk-thk" required value="${esc(fmtDim(initial.thickness, proj))}" placeholder="e.g. 3/4&quot; or 18mm" />
           <span class="field-hint" id="stk-alt-note">Tip: You can type fractions (96, 48, 3/4), feet (8'), or metric (2440mm) anytime.</span>
         </div>
+
+        ${hasPlacedPartsForStock ? `
+          <div style="background:var(--bg); border:1px solid var(--border); border-radius:var(--radius-sm); padding:10px 12px;">
+            <label style="display:flex; align-items:flex-start; gap:8px; cursor:pointer; font-size:13px; font-weight:600; color:var(--ink);">
+              <input type="checkbox" id="stk-keep-outer" checked style="margin-top:2px; width:16px; height:16px; accent-color:var(--accent);" />
+              <span>Keep outer assembly dimensions when thickness changes</span>
+            </label>
+            <div class="field-hint" id="stk-keep-outer-hint" style="margin:4px 0 0 24px;">
+              Automatically adjusts mating part sizes &amp; 3D placements to keep overall dimensions flush.
+            </div>
+          </div>` : ''}
       </div>
       <div class="modal-foot">
         <button type="button" class="btn" id="modal-cancel">Cancel</button>
@@ -2185,6 +2219,44 @@ function openStockModal(existing) {
   document.getElementById('modal-cancel').onclick = closeModal;
 
   const typeSel = document.getElementById('stk-type');
+  const thkInput = document.getElementById('stk-thk');
+  const thkChips = document.getElementById('stk-thk-chips');
+  const keepOuterCb = document.getElementById('stk-keep-outer');
+  const keepOuterHint = document.getElementById('stk-keep-outer-hint');
+
+  const syncThicknessUi = () => {
+    const curMm = parseDimension(thkInput?.value || '', unit);
+    if (thkChips) {
+      thkChips.style.display = typeSel.value === 'sheet' ? 'flex' : 'none';
+      thkChips.querySelectorAll('[data-quick-thk]').forEach((btn) => {
+        const val = Number(btn.dataset.quickThk);
+        btn.classList.toggle('is-active', curMm !== null && Math.abs(curMm - val) < 0.2);
+      });
+    }
+    if (keepOuterHint && isEdit) {
+      if (curMm !== null && Math.abs(curMm - existing.thickness) > 0.05) {
+        if (keepOuterCb?.checked) {
+          keepOuterHint.textContent = `Thickness changing ${fmtDim(existing.thickness, proj)} → ${fmtDim(curMm, proj)} — mating part sizes & 3D joints will auto-adjust to keep outer dimensions.`;
+        } else {
+          keepOuterHint.textContent = `Thickness changing ${fmtDim(existing.thickness, proj)} → ${fmtDim(curMm, proj)} — mating parts & 3D positions will stay as-is.`;
+        }
+      } else {
+        keepOuterHint.textContent = 'Automatically adjusts mating part sizes & 3D placements to keep overall dimensions flush.';
+      }
+    }
+  };
+
+  thkChips?.querySelectorAll('[data-quick-thk]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const val = Number(btn.dataset.quickThk);
+      thkInput.value = fmtDim(val, proj);
+      modalDirty = true;
+      syncThicknessUi();
+    });
+  });
+  thkInput?.addEventListener('input', syncThicknessUi);
+  keepOuterCb?.addEventListener('change', syncThicknessUi);
+
   const syncLabels = () => {
     const isSh = typeSel.value === 'sheet';
     document.getElementById('stk-len-label').textContent = isSh ? 'Sheet Length (Grain)' : 'Board Length';
@@ -2197,6 +2269,7 @@ function openStockModal(existing) {
         altNote.textContent = "Tip: You can type fractions (96, 48, 3/4), feet (8'), or metric (2440mm) anytime.";
       }
     }
+    syncThicknessUi();
   };
   typeSel.addEventListener('change', () => {
     if (typeSel.value === 'sheet') activeAltLengths = [];
@@ -2282,15 +2355,28 @@ function openStockModal(existing) {
       cost: Math.max(0, parseFloat(document.getElementById('stk-cost').value) || 0),
       ...(typeSel.value === 'lumber' && activeAltLengths.length > 0 ? { altLengths: activeAltLengths } : {}),
     };
+    let toastMsg = isEdit ? 'Material updated' : 'Material added';
     if (isEdit) {
       const idx = proj.stocks.findIndex((s) => s.id === existing.id);
-      if (idx >= 0) proj.stocks[idx] = payload;
+      if (idx >= 0) {
+        const shouldKeepOuter = Boolean(keepOuterCb?.checked) && Math.abs(thkMm - existing.thickness) > 0.05;
+        if (shouldKeepOuter) {
+          pushUndo3d(proj);
+          proj.stocks[idx] = { ...payload, thickness: existing.thickness };
+          const res = applyStockThicknessChange(proj, existing.id, thkMm);
+          if (res.adjustedParts > 0 || res.movedInstances > 0) {
+            toastMsg = `Material updated — kept outer dimensions (${res.adjustedParts} part${res.adjustedParts === 1 ? '' : 's'} resized, ${res.movedInstances} piece${res.movedInstances === 1 ? '' : 's'} shifted)`;
+          }
+        } else {
+          proj.stocks[idx] = payload;
+        }
+      }
     } else {
       proj.stocks.push(payload);
     }
     closeModal();
     persistAndRender();
-    showToast(isEdit ? 'Material updated' : 'Material added');
+    showToast(toastMsg);
   });
 }
 
@@ -2512,12 +2598,12 @@ function openProjectsModal() {
         <button class="btn" id="btn-new-sample">+ Load Sample Bookcase</button>
       </div>
       <hr style="border:none; border-top:1px solid var(--border); width:100%; margin:8px 0;" />
-      <div style="font-size:11.5px; font-weight:700; text-transform:uppercase; color:var(--ink-muted);">Port Between Devices / URLs</div>
+      <div style="font-size:11.5px; font-weight:700; text-transform:uppercase; color:var(--ink-muted);">Import & Export</div>
       <div style="display:flex; flex-wrap:wrap; gap:8px;">
+        <button class="btn" id="btn-modal-paste">📥 Import from Text</button>
+        <button class="btn" id="btn-modal-import">📂 Import .json File</button>
         <button class="btn" id="btn-modal-share-link">🔗 Copy Share Link</button>
-        <button class="btn" id="btn-modal-copy-all">📋 Copy All JSON</button>
-        <button class="btn" id="btn-modal-paste">📥 Paste JSON / Link</button>
-        <button class="btn" id="btn-modal-import">⬆️ Import File</button>
+        <button class="btn" id="btn-modal-copy-all">📋 Copy All as JSON</button>
       </div>
     </div>
     <div class="modal-foot">
