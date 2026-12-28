@@ -1866,7 +1866,7 @@ function renderExportView(proj, plan) {
         <div style="font-size:11.5px; font-weight:700; text-transform:uppercase; color:var(--ink-muted); margin-bottom:6px;">Export & Share</div>
         <div style="display:flex; flex-wrap:wrap; gap:8px;">
           <button class="btn" id="btn-copy-share-link">🔗 Copy Share Link</button>
-          <button class="btn" id="btn-copy-all-json">📋 Copy All as JSON</button>
+          <button class="btn" id="btn-copy-project-json">📋 Copy Project JSON</button>
           <button class="btn" id="btn-export-project">⬇️ Download Project (.json)</button>
           <button class="btn" id="btn-export-all">📦 Download All (.json)</button>
           <button class="btn" id="btn-export-csv">📊 Download Cutlist (.csv)</button>
@@ -2007,8 +2007,8 @@ function bindExportEvents(proj) {
 
   document.getElementById('btn-copy-share-link')?.addEventListener('click', () => copyProjectShareLink(proj));
 
-  document.getElementById('btn-copy-all-json')?.addEventListener('click', () => {
-    copyTextWithFallback(buildAllProjectsBackupPayload(state.projects), 'All Projects JSON');
+  document.getElementById('btn-copy-project-json')?.addEventListener('click', () => {
+    copyTextWithFallback(buildProjectExportPayload(proj), 'Project JSON');
   });
 
   document.getElementById('btn-paste-json')?.addEventListener('click', () => openPasteImportModal());
@@ -2603,7 +2603,7 @@ function openProjectsModal() {
         <button class="btn" id="btn-modal-paste">📥 Import from Text</button>
         <button class="btn" id="btn-modal-import">📂 Import .json File</button>
         <button class="btn" id="btn-modal-share-link">🔗 Copy Share Link</button>
-        <button class="btn" id="btn-modal-copy-all">📋 Copy All as JSON</button>
+        <button class="btn" id="btn-modal-copy-project">📋 Copy Project JSON</button>
       </div>
     </div>
     <div class="modal-foot">
@@ -2675,9 +2675,9 @@ function openProjectsModal() {
     copyProjectShareLink(proj);
   };
 
-  document.getElementById('btn-modal-copy-all').onclick = () => {
+  document.getElementById('btn-modal-copy-project').onclick = () => {
     closeModal();
-    copyTextWithFallback(buildAllProjectsBackupPayload(state.projects), 'All Projects JSON');
+    copyTextWithFallback(buildProjectExportPayload(proj), 'Project JSON');
   };
 
   document.getElementById('btn-modal-paste').onclick = () => {
