@@ -87,8 +87,6 @@ export function normalizeHardwareItem(item) {
 
 const REFERENCE_RE = /reference|do not cut|mirror|glass/i;
 const HOME_ORIGIN_RE = /existing|milled|remnant|reference|glass|mirror/i;
-const ROUGH_STOCK_RE = /4\/4|rough/i;
-const MILLED_STOCK_RE = /milled|existing|reference|do not cut|plywood|birch|hardboard|mdf/i;
 
 function makeId(prefix = 'bp') {
   return `${prefix}_${Math.random().toString(36).slice(2, 8)}${Date.now().toString(36).slice(-4)}`;
@@ -375,11 +373,21 @@ export function generateStarterHardwareList(project) {
   }
 
   // 2. Fasteners & screws parsed from notes (no brad nails!)
-  const screwMatches = [...new Set(allNotes.match(/#\d+\s*[×x]\s*[\d\s/"]+["]/gi) || [])];
+  const rawScrewMatches = allNotes.match(/#\d+\s*[×x]\s*[\d\s/"]+["]/gi) || [];
+  const seenScrews = new Set();
+  const screwMatches = [];
+  for (const m of rawScrewMatches) {
+    const norm = m.replace(/[×x]/i, '×').replace(/\s+/g, ' ').trim();
+    const key = norm.toLowerCase();
+    if (!seenScrews.has(key)) {
+      seenScrews.add(key);
+      screwMatches.push(norm);
+    }
+  }
   if (screwMatches.length > 0) {
     for (const spec of screwMatches) {
       add(
-        `${spec.replace(/x/i, '×')} flat-head wood screws`,
+        `${spec} flat-head wood screws`,
         '1 box (50-ct)',
         'fasteners',
         'Verify length stays ≥ 1/8" short of show faces and ≥ 1/4" clear of dadoes/glass.'
@@ -393,7 +401,7 @@ export function generateStarterHardwareList(project) {
       'Keep screw tips ≥ 1/8" short of show faces; never use brad nails.'
     );
   }
-  if (/pocket/i.test(allNotes)) {
+  if (/pocket[- ]?(?:hole|screw|jig)/i.test(allNotes)) {
     add('Coarse/fine pocket screws (1 1/4" for 3/4" stock)', '1 box (50-ct)', 'fasteners', 'Use fine thread for hardwoods, coarse for plywood/softwood.');
   }
   if (/dowel/i.test(allNotes)) {
@@ -538,7 +546,7 @@ export function generateStarterBuildPlan(project) {
       requiredTools: ['table_saw'],
       dependsOn: [prepId],
       partIds: tableSawJoineryParts.map((p) => p.id),
-      carryItems: ['Digital angle gauge / square', 'Test scrap piece', 'Painter\'s tape'],
+      carryItems: ['Digital angle gauge', 'Test scrap piece', 'Painter\'s tape'],
       overnightCure: false,
       createsAssembly: '',
       notes: `Cut angles/bevels/dadoes on the table saw (not tracksaw) for: ${tableSawJoineryParts.map((p) => p.name).join(', ')}. Verify depth and angle on scrap first.`,

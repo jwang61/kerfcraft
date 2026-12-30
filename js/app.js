@@ -168,9 +168,13 @@ function syncChrome(plan) {
     bShop.textContent = `${pct}%`;
   }
   if (bPlanner) {
+    const activeSet = Array.isArray(state.plannerActiveProjectIds)
+      ? new Set(state.plannerActiveProjectIds)
+      : null;
     let doneTotal = 0;
     let allTotal = 0;
     for (const p of state.projects || []) {
+      if (activeSet && !activeSet.has(p.id)) continue;
       const steps = p.buildPlan?.steps;
       if (Array.isArray(steps) && steps.length > 0) {
         allTotal += steps.length;

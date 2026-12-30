@@ -479,7 +479,7 @@ export function createSampleProject() {
           locationPref: 'home',
           requiredTools: [],
           dependsOn: [],
-          partIds: [ptSide, ptTopBot, ptShelf, ptKick, ptStile, ptRail],
+          partIds: [ptSide, ptTopBot, ptShelf, ptKick, ptBack, ptStile, ptRail, ptPlinth, ptCleat],
           carryItems: [],
           overnightCure: false,
           createsAssembly: '',
@@ -524,7 +524,7 @@ export function createSampleProject() {
           locationPref: 'home',
           requiredTools: ['orbital_sander'],
           dependsOn: ['sb_edge_band'],
-          partIds: [ptSide, ptTopBot, ptShelf, ptKick, ptStile, ptRail],
+          partIds: [ptSide, ptTopBot, ptShelf, ptKick, ptBack, ptStile, ptRail, ptPlinth, ptCleat],
           carryItems: [],
           overnightCure: false,
           createsAssembly: '',
@@ -671,6 +671,7 @@ export function loadState() {
           toolProfile: normalizeToolProfile(parsed.toolProfile),
           tripBullets: Array.isArray(parsed.tripBullets) ? parsed.tripBullets : [],
           shoppingItems: Array.isArray(parsed.shoppingItems) ? parsed.shoppingItems : [],
+          plannerActiveProjectIds: Array.isArray(parsed.plannerActiveProjectIds) ? parsed.plannerActiveProjectIds : null,
           projects: parsed.projects,
         };
       }
@@ -686,6 +687,7 @@ export function loadState() {
     toolProfile: createDefaultToolProfile(),
     tripBullets: [],
     shoppingItems: [],
+    plannerActiveProjectIds: null,
     projects: [sample],
   };
 }

@@ -29,7 +29,6 @@ let plannerFilter = 'combined'; // 'combined' | 'workshop' | 'home' | 'packing' 
 let startLocation = 'home'; // 'home' | 'workshop' (for single-project timeline)
 let showCompleted = false;
 let multiSelectedIds = new Set();
-let knownProjectIds = new Set();
 let inlineEdit = null; // { kind: 'step' | 'bullet' | 'hw' | 'shared_hw', projectId, id, text, loc, qty, category, note }
 
 function esc(str) {
@@ -38,6 +37,12 @@ function esc(str) {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
+}
+
+function shortProjName(name) {
+  const s = String(name || '');
+  const idx = s.indexOf(' — ');
+  return idx > 0 ? s.slice(0, idx) : s;
 }
 
 function fmtPartDim(item, proj, fmtDim) {
@@ -139,7 +144,7 @@ function renderHardwareRow(item, opts = {}) {
         <div class="planner-step-head">
           <span class="shop-cut-name">${esc(item.name)}</span>
           ${item.qty ? `<span class="pill pill-muted">${esc(item.qty)}</span>` : ''}
-          ${showProjectTag ? (isShared ? `<span class="proj-tag proj-tag-shared">Shared</span>` : `<span class="proj-tag">${esc(projectName)}</span>`) : ''}
+          ${showProjectTag ? (isShared ? `<span class="proj-tag proj-tag-shared">Shared</span>` : `<span class="proj-tag" title="${esc(projectName)}">${esc(shortProjName(projectName))}</span>`) : ''}
         </div>
         ${item.note ? `<div class="planner-note">${esc(item.note)}</div>` : ''}
       </div>
@@ -199,21 +204,21 @@ function renderShoppingCard(items, ctx) {
     </section>`;
 }
 
-function syncProjectSelection(projects) {
-  const validIds = new Set((projects || []).map((p) => p.id));
-  for (const id of [...multiSelectedIds]) {
-    if (!validIds.has(id)) multiSelectedIds.delete(id);
+function syncProjectSelection(state) {
+  const projects = state.projects || [];
+  const validIds = new Set(projects.map((p) => p.id));
+  if (Array.isArray(state.plannerActiveProjectIds)) {
+    multiSelectedIds = new Set(state.plannerActiveProjectIds.filter((id) => validIds.has(id)));
+  } else {
+    // First-time default: select all projects that have a build plan (or all if none do)
+    const planned = projects.filter((p) => p.buildPlan?.steps?.length);
+    multiSelectedIds = new Set((planned.length > 0 ? planned : projects).map((p) => p.id));
+    state.plannerActiveProjectIds = [...multiSelectedIds];
   }
-  for (const id of [...knownProjectIds]) {
-    if (!validIds.has(id)) knownProjectIds.delete(id);
-  }
-  // Auto-select any brand-new / imported project so it shows up right away
-  for (const p of projects || []) {
-    if (!knownProjectIds.has(p.id)) {
-      knownProjectIds.add(p.id);
-      multiSelectedIds.add(p.id);
-    }
-  }
+}
+
+function saveActiveSelection(state) {
+  state.plannerActiveProjectIds = [...multiSelectedIds];
 }
 
 function isSimpleBulletStep(step) {
@@ -349,8 +354,9 @@ function renderStepRow(step, ctx) {
   const locLabel = locPref === 'home' ? '🏠' : (locPref === 'workshop' ? '🏭' : 'Auto');
   const locTitle = `Location pref: ${locPref} (click to cycle Auto / Home / Workshop)`;
   const deps = !isSimple && stepById
-    ? (step.dependsOn || []).map((id) => stepById.get(id)?.title).filter(Boolean)
+    ? (step.dependsOn || []).map((id) => stepById.get(id)).filter(Boolean)
     : [];
+  const pendingDeps = !step.done ? deps.filter((d) => !d.done) : [];
 
   return `
     <div class="shop-cut-row planner-step-row ${isSimple ? 'planner-bullet-row' : ''} ${step.done ? 'is-done' : ''}" data-step-id="${esc(step.id)}">
@@ -361,14 +367,15 @@ function renderStepRow(step, ctx) {
           : `
             <div class="planner-step-head">
               <span class="shop-cut-name">${esc(step.title)}</span>
-              ${showProjectTag ? `<span class="proj-tag">${esc(proj.name)}</span>` : ''}
+              ${showProjectTag ? `<span class="proj-tag" title="${esc(proj.name)}">${esc(shortProjName(proj.name))}</span>` : ''}
               ${!isSimple ? `<span class="phase-pill">${phase.icon} ${esc(phase.label)}</span>` : ''}
+              ${pendingDeps.length > 0 && showProjectTag ? `<span class="phase-pill phase-wait">⏳ After prereq</span>` : ''}
               ${step.overnightCure ? `<span class="phase-pill phase-overnight">🌙 Overnight</span>` : ''}
               ${step.createsAssembly ? `<span class="phase-pill">📦 ${esc(step.createsAssembly)}</span>` : ''}
             </div>
             ${!isSimple ? `<div class="planner-chip-row">${renderToolPills(step.requiredTools, profile)}</div>` : ''}
             ${!isSimple ? renderPartSwatches(step.partIds, partById) : ''}
-            ${deps.length > 0 ? `<div class="planner-meta">After: ${esc(deps.join(' · '))}</div>` : ''}
+            ${deps.length > 0 ? `<div class="planner-meta">After: ${esc(deps.map((d) => d.title).join(' · '))}</div>` : ''}
             ${step.eligibility?.warning ? `<div class="planner-warn">⚠️ ${esc(step.eligibility.warning)}</div>` : ''}
             ${step.cycleForced ? `<div class="planner-warn">⚠️ Dependency cycle detected — scheduled manually to break loop.</div>` : ''}
             ${step.notes ? `<div class="planner-note">${esc(step.notes)}</div>` : ''}
@@ -495,7 +502,7 @@ function renderCombinedTransportPanel(ws, state, fmtDim) {
           <button type="button" class="pack-row ${packed ? 'is-packed' : ''}" data-toggle-pack="${esc(key)}" data-proj-id="${esc(item.projectId)}">
             <span class="pack-check">${packed ? '✓' : ''}</span>
             <span class="swatch-sm" style="background:${pal.bg};border-color:${pal.border};"></span>
-            <span class="pack-name">${esc(item.name)}${item.qty > 1 ? ` <strong>×${item.qty}</strong>` : ''} <span class="proj-tag">${esc(item.projectName)}</span></span>
+            <span class="pack-name">${esc(item.name)}${item.qty > 1 ? ` <strong>×${item.qty}</strong>` : ''} <span class="proj-tag" title="${esc(item.projectName)}">${esc(shortProjName(item.projectName))}</span></span>
             <span class="pack-dim">${esc(fmtPartDim(item, activeProj, fmtDim))}</span>
           </button>`;
       }).join('');
@@ -515,7 +522,7 @@ function renderCombinedTransportPanel(ws, state, fmtDim) {
     ? `<div class="transport-empty">None — everything needed is packed from home.</div>`
     : ws.onSiteOrPickup.map((item) => `
         <div class="transport-item">
-          <span>${item.reason === 'overnight_pickup' ? '🌙' : '🛒'} <strong>${esc(item.name)}</strong> <span class="proj-tag">${esc(item.projectName)}</span></span>
+          <span>${item.reason === 'overnight_pickup' ? '🌙' : '🛒'} <strong>${esc(item.name)}</strong> <span class="proj-tag" title="${esc(item.projectName)}">${esc(shortProjName(item.projectName))}</span></span>
           <span class="transport-meta">${item.reason === 'overnight_pickup' ? 'Overnight pickup' : 'Buy / pull'}</span>
         </div>`).join('');
 
@@ -523,7 +530,7 @@ function renderCombinedTransportPanel(ws, state, fmtDim) {
     ? `<div class="transport-empty">Every piece in the selected projects is needed.</div>`
     : ws.leaveAtHome.map((item) => `
         <div class="transport-item">
-          <span>${item.isReference ? '🧊' : '🏠'} <strong>${esc(item.name)}</strong> <span class="proj-tag">${esc(item.projectName)}</span></span>
+          <span>${item.isReference ? '🧊' : '🏠'} <strong>${esc(item.name)}</strong> <span class="proj-tag" title="${esc(item.projectName)}">${esc(shortProjName(item.projectName))}</span></span>
           <span class="transport-meta">${esc(item.reason || '')}</span>
         </div>`).join('');
 
@@ -531,7 +538,7 @@ function renderCombinedTransportPanel(ws, state, fmtDim) {
     ? `<div class="transport-empty">${ws.leaveOvernight.length > 0 ? 'All active pieces left on overnight glue rack.' : 'Nothing to haul back.'}</div>`
     : ws.bringHomeAfter.map((item) => `
         <div class="transport-item">
-          <span>🚗 <strong>${esc(item.name)}</strong> <span class="proj-tag">${esc(item.projectName)}</span></span>
+          <span>🚗 <strong>${esc(item.name)}</strong> <span class="proj-tag" title="${esc(item.projectName)}">${esc(shortProjName(item.projectName))}</span></span>
           <span class="transport-meta">${esc(fmtPartDim(item, activeProj, fmtDim))}</span>
         </div>`).join('');
 
@@ -573,7 +580,7 @@ function renderCombinedTransportPanel(ws, state, fmtDim) {
 function renderCombinedView(activeProj, state, profile, fmtDim) {
   const projects = state.projects || [];
   const projById = new Map(projects.map((p) => [p.id, p]));
-  syncProjectSelection(projects);
+  syncProjectSelection(state);
   const bullets = ensureTripBullets(state);
   const sharedHw = ensureSharedShopping(state);
   // Normalize hardware IDs in-place for selected projects so checkmarks persist reliably
@@ -602,8 +609,18 @@ function renderCombinedView(activeProj, state, profile, fmtDim) {
 
   const projectPickerHtml = `
     <div class="combined-proj-bar no-print">
-      <span class="combined-proj-label">Projects:</span>
-      <div class="preset-chips" style="flex:1;">
+      <div style="display:flex; align-items:center; gap:8px; width:100%; justify-content:space-between; flex-wrap:wrap;">
+        <span class="combined-proj-label">Active Checklist Projects (${multiSelectedIds.size}/${projects.length})</span>
+        <div style="display:flex; flex-wrap:wrap; gap:5px; align-items:center;">
+          <button type="button" class="btn btn-sm" id="btn-sel-planned">With Plans</button>
+          <button type="button" class="btn btn-sm" id="btn-sel-all">All</button>
+          <button type="button" class="btn btn-sm" id="btn-sel-none">None</button>
+          ${missingPlanProjects.length > 0
+            ? `<button type="button" class="btn btn-sm btn-primary" id="btn-gen-missing-plans">✨ Auto-Plan ${missingPlanProjects.length} Missing</button>`
+            : ''}
+        </div>
+      </div>
+      <div class="preset-chips" style="width:100%;">
         ${projects.map((p) => {
           const checked = multiSelectedIds.has(p.id);
           const hasPlan = Boolean(p.buildPlan?.steps?.length);
@@ -615,9 +632,6 @@ function renderCombinedView(activeProj, state, profile, fmtDim) {
             </label>`;
         }).join('')}
       </div>
-      ${missingPlanProjects.length > 0
-        ? `<button type="button" class="btn btn-sm btn-primary" id="btn-gen-missing-plans">✨ Auto-Plan ${missingPlanProjects.length} Missing</button>`
-        : ''}
     </div>`;
 
   const kpiHtml = `
@@ -716,32 +730,40 @@ function renderCombinedView(activeProj, state, profile, fmtDim) {
       </div>
     </section>` : '';
 
-  // Blocked card across projects
-  const blockedCardHtml = combined.blockedSteps.length > 0 && plannerFilter !== 'packing' ? `
+  // Blocked card across projects — show root tool-gated blockers prominently, collapse downstream waiting steps
+  const rootBlocked = combined.blockedSteps.filter((st) => st.blockKind === 'blocked_tool');
+  const depBlocked = combined.blockedSteps.filter((st) => st.blockKind !== 'blocked_tool');
+  const displayBlocked = rootBlocked.length > 0 ? rootBlocked : combined.blockedSteps;
+
+  const blockedCardHtml = combined.blockedSteps.length > 0 && plannerFilter !== 'packing' && plannerFilter !== 'shopping' ? `
     <section class="card session-card is-blocked">
       <div class="card-header">
-        <h2 class="card-title">🚧 Blocked Across Projects (${combined.blockedSteps.length})</h2>
+        <h2 class="card-title">🚧 Blocked Across Projects (${rootBlocked.length || combined.blockedSteps.length} blocker${(rootBlocked.length || combined.blockedSteps.length) === 1 ? '' : 's'}${depBlocked.length > 0 ? ` · ${depBlocked.length} waiting` : ''})</h2>
         <div style="display:flex; flex-wrap:wrap; gap:6px;" class="no-print">
           ${!profile.home.trim_router ? `<button type="button" class="btn btn-sm" id="btn-whatif-trim">Try with Home Trim Router</button>` : ''}
           ${!profile.workshop.router ? `<button type="button" class="btn btn-sm" id="btn-whatif-cert">Mark Router Certified</button>` : ''}
         </div>
       </div>
       <div class="shop-cut-list">
-        ${combined.blockedSteps.map((st) => `
-          <div class="blocked-row">
-            <div class="shop-cut-info">
-              <div class="planner-step-head">
-                <span class="shop-cut-name">${esc(st.title)}</span>
-                <span class="proj-tag">${esc(st.projectName)}</span>
-                <span class="pill ${st.blockKind === 'blocked_tool' ? 'pill-warn' : 'pill-muted'}">${st.blockKind === 'blocked_tool' ? 'Tool Gate' : 'Waiting on Prereq'}</span>
+        ${displayBlocked.map((st) => {
+          const downstream = depBlocked.filter((d) => d.projectId === st.projectId);
+          return `
+            <div class="blocked-row">
+              <div class="shop-cut-info">
+                <div class="planner-step-head">
+                  <span class="shop-cut-name">${esc(st.title)}</span>
+                  <span class="proj-tag" title="${esc(st.projectName)}">${esc(shortProjName(st.projectName))}</span>
+                  <span class="pill pill-warn">Tool Gate</span>
+                </div>
+                <div class="planner-warn" style="margin-top:4px;">${esc(st.blockReason)}</div>
+                ${st.routerFallbackNote ? `<div class="planner-fallback">💡 ${esc(st.routerFallbackNote)}</div>` : ''}
+                ${downstream.length > 0 ? `<div class="blocked-deps-summary"><strong>Holding back ${downstream.length} step${downstream.length === 1 ? '' : 's'}:</strong> ${esc(downstream.map((d) => d.title).join(' → '))}</div>` : ''}
               </div>
-              <div class="planner-warn" style="margin-top:4px;">${esc(st.blockReason)}</div>
-              ${st.routerFallbackNote ? `<div class="planner-fallback">💡 ${esc(st.routerFallbackNote)}</div>` : ''}
-            </div>
-            <div class="planner-step-actions no-print">
-              <button type="button" class="btn btn-sm" data-edit-step="${esc(st.id)}" data-proj-id="${esc(st.projectId)}">Edit</button>
-            </div>
-          </div>`).join('')}
+              <div class="planner-step-actions no-print">
+                <button type="button" class="btn btn-sm" data-edit-step="${esc(st.id)}" data-proj-id="${esc(st.projectId)}">Edit</button>
+              </div>
+            </div>`;
+        }).join('')}
       </div>
     </section>` : '';
 
@@ -1475,6 +1497,7 @@ export function bindPlannerEvents(mainEl, proj, state, ctx) {
           userAdded: true,
         });
         multiSelectedIds.add(targetProj.id);
+        saveActiveSelection(state);
         showToast(`Added to ${targetProj.name}`);
       }
       persistAndRender();
@@ -1653,14 +1676,33 @@ export function bindPlannerEvents(mainEl, proj, state, ctx) {
     });
   });
 
-  // Multi-project selection checkboxes
+  // Multi-project selection checkboxes (persisted in state.plannerActiveProjectIds)
   mainEl.querySelectorAll('[data-multi-proj]').forEach((el) => {
     el.addEventListener('change', () => {
       const pid = el.dataset.multiProj;
       if (el.checked) multiSelectedIds.add(pid);
       else multiSelectedIds.delete(pid);
+      saveActiveSelection(state);
       persistAndRender();
     });
+  });
+
+  document.getElementById('btn-sel-all')?.addEventListener('click', () => {
+    multiSelectedIds = new Set((state.projects || []).map((p) => p.id));
+    saveActiveSelection(state);
+    persistAndRender();
+  });
+
+  document.getElementById('btn-sel-none')?.addEventListener('click', () => {
+    multiSelectedIds = new Set();
+    saveActiveSelection(state);
+    persistAndRender();
+  });
+
+  document.getElementById('btn-sel-planned')?.addEventListener('click', () => {
+    multiSelectedIds = new Set((state.projects || []).filter((p) => p.buildPlan?.steps?.length).map((p) => p.id));
+    saveActiveSelection(state);
+    persistAndRender();
   });
 
   document.getElementById('btn-gen-missing-plans')?.addEventListener('click', () => {
@@ -1693,6 +1735,7 @@ export function bindPlannerEvents(mainEl, proj, state, ctx) {
       const targetProj = findProj(targetVal);
       ensureHardware(targetProj).push(entry);
       multiSelectedIds.add(targetProj.id);
+      saveActiveSelection(state);
       showToast(`Added to ${targetProj.name} shopping list`);
     }
     persistAndRender();
