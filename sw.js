@@ -4,7 +4,7 @@
  * or running serve.py locally, while still working 100% offline in the workshop.
  */
 
-const CACHE_NAME = 'kerfcraft-v9';
+const CACHE_NAME = 'kerfcraft-v10';
 const ASSETS = [
   './',
   './index.html',
@@ -18,6 +18,8 @@ const ASSETS = [
   './js/viewer-3d.js',
   './js/store.js',
   './js/diagrams.js',
+  './js/build-planner.js',
+  './js/planner-view.js',
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',

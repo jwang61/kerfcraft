@@ -39,15 +39,27 @@
       encodeShareToken,
       decodeShareToken,
     } from './js/store.js';
+    import {
+      createDefaultToolProfile,
+      evaluateStepEligibility,
+      generateStarterBuildPlan,
+      computeBuildSchedule,
+      computeCombinedWorkshopTrip,
+    } from './js/build-planner.js';
 
     const results = [];
-    async function test(name, fn) {
-      try {
-        await fn();
-        results.push({ name, ok: true });
-      } catch (err) {
-        results.push({ name, ok: false, error: err.message });
-      }
+    const pendingTests = [];
+    function test(name, fn) {
+      const p = (async () => {
+        try {
+          await fn();
+          results.push({ name, ok: true });
+        } catch (err) {
+          results.push({ name, ok: false, error: err.message });
+        }
+      })();
+      pendingTests.push(p);
+      return p;
     }
     function assert(cond, msg) {
       if (!cond) throw new Error(msg || 'Assertion failed');
@@ -392,6 +404,155 @@
       assertNoOverlaps(pwBoxes, 'pinwheel 1/2"');
     });
 
+    // 6. Build & Trip Planner (Home vs. Public Workshop)
+    test('Default tool profile reflects Home tools, Workshop table saw, no router access, and overnight glue rules', () => {
+      const p = createDefaultToolProfile();
+      assert(p.home.glue_clamps === true && p.home.drill === true && p.home.orbital_sander === true && p.home.pull_saw === true, 'home tools enabled');
+      assert(p.home.trim_router === false, 'home trim router off by default');
+      assert(p.workshop.table_saw === true && p.workshop.drill_press === true && p.workshop.jointer_planer === true, 'workshop tools enabled');
+      assert(p.workshop.router === false, 'workshop router not yet certified');
+      assert(p.rules.noSiteStorage === true, 'no on-site storage default');
+      assert(p.rules.overnightGlueAllowed === true, 'overnight glue allowed default');
+      assert(p.rules.preferTableSawOverTracksaw === true, 'table saw preferred default');
+    });
+
+    test('Router gating blocks by default and unblocks via Home Trim Router or Workshop Router Cert', () => {
+      const step = { id: 'r1', title: 'Stopped Dado', requiredTools: ['router'], locationPref: 'auto' };
+      const p0 = createDefaultToolProfile();
+      const e0 = evaluateStepEligibility(step, p0);
+      assert(e0.blocked === true && e0.resolvedLocation === 'blocked', 'blocked by default');
+
+      const pHome = createDefaultToolProfile();
+      pHome.home.trim_router = true;
+      const eHome = evaluateStepEligibility(step, pHome);
+      assert(!eHome.blocked && eHome.resolvedLocation === 'home', 'unblocks to home with trim router');
+
+      const pWs = createDefaultToolProfile();
+      pWs.workshop.router = true;
+      const eWs = evaluateStepEligibility(step, pWs);
+      assert(!eWs.blocked && eWs.resolvedLocation === 'workshop', 'unblocks to workshop when router certified');
+    });
+
+    test('Blocked dependency propagation clears when prerequisite is marked done', () => {
+      const proj = {
+        stocks: [{ id: 's1', type: 'lumber', name: 'Milled Stile (Existing)', length: 1500, width: 88.9, thickness: 22.2, cost: 0 }],
+        parts: [{ id: 'p1', name: 'Stile', stockId: 's1', length: 1400, width: 88.9, qty: 2, colorIndex: 0 }],
+        buildPlan: {
+          version: 1,
+          stockOrigin: { s1: 'home' },
+          steps: [
+            { id: 'a', title: 'Rout Dado', phase: 'joinery', locationPref: 'auto', requiredTools: ['router'], dependsOn: [], partIds: ['p1'], done: false },
+            { id: 'b', title: 'Sand', phase: 'sanding', locationPref: 'home', requiredTools: ['orbital_sander'], dependsOn: ['a'], partIds: ['p1'], done: false },
+          ],
+        },
+      };
+      const s1 = computeBuildSchedule(proj, createDefaultToolProfile());
+      assert(s1.blockedSteps.length === 2, 'both router step and dependent sand step are blocked');
+      assert(s1.blockedSteps.find((x) => x.id === 'a').blockKind === 'blocked_tool', 'a is blocked_tool');
+      assert(s1.blockedSteps.find((x) => x.id === 'b').blockKind === 'blocked_dep', 'b is blocked_dep');
+
+      proj.buildPlan.steps[0].done = true;
+      const s2 = computeBuildSchedule(proj, createDefaultToolProfile());
+      assert(s2.blockedSteps.length === 0, 'unblocked when prereq marked done');
+      assert(s2.sessions.length === 1 && s2.sessions[0].location === 'home', 'sand step scheduled at home');
+    });
+
+    test('Overnight glue-up splits Workshop visits with overnight pickup and keeps no-site-storage return rule', () => {
+      const proj = {
+        stocks: [{ id: 's1', type: 'sheet', name: 'Existing Board', length: 1200, width: 200, thickness: 19, cost: 0 }],
+        parts: [{ id: 'p1', name: 'Panel A', stockId: 's1', length: 1000, width: 200, qty: 2, colorIndex: 0 }],
+        buildPlan: {
+          version: 1,
+          stockOrigin: { s1: 'home' },
+          steps: [
+            { id: 'w1', title: 'Table Saw Rip', phase: 'cutting', locationPref: 'workshop', requiredTools: ['table_saw'], dependsOn: [], partIds: ['p1'], done: false },
+            { id: 'w2', title: 'Glue Panel Overnight', phase: 'glueup', locationPref: 'auto', requiredTools: ['glue_clamps'], dependsOn: ['w1'], partIds: ['p1'], overnightCure: true, createsAssembly: 'Glued Panel', done: false },
+            { id: 'w3', title: 'Table Saw Final Trim', phase: 'cutting', locationPref: 'workshop', requiredTools: ['table_saw'], dependsOn: ['w2'], partIds: ['p1'], done: false },
+          ],
+        },
+      };
+      const sched = computeBuildSchedule(proj, createDefaultToolProfile());
+      const ws = sched.sessions.filter((s) => s.location === 'workshop');
+      assert(ws.length === 2, `expected 2 workshop visits split by overnight glue, got ${ws.length}`);
+      assert(ws[0].hasOvernightBoundary === true, 'visit 1 has overnight boundary');
+      assert(ws[0].transport.leaveOvernight.some((x) => x.name === 'Glued Panel'), 'visit 1 leaves Glued Panel overnight');
+      assert(ws[0].transport.bringHomeAfter.length === 0, 'visit 1 does not bring home panel left overnight');
+      assert(ws[1].transport.onSiteOrPickup.some((x) => x.reason === 'overnight_pickup'), 'visit 2 picks up overnight subassembly');
+      assert(ws[1].transport.bringHomeAfter.length > 0, 'visit 2 brings pieces home after (no site storage)');
+    });
+
+    test('Transport manifest keeps fragile reference glass in Leave at Home during workshop visits', () => {
+      const mirrorProj = {
+        name: 'Mirror Frame',
+        notes: 'Rout stopped dado 1/2" deep in rails.',
+        stocks: [
+          { id: 's_wood', type: 'lumber', name: 'Milled Stile Board (Existing)', length: 1549.4, width: 88.9, thickness: 22.2, cost: 0 },
+          { id: 's_glass', type: 'sheet', name: 'Existing 1/8" Mirror Glass (Reference — Do Not Cut)', length: 1524, width: 508, thickness: 3.175, cost: 0 },
+        ],
+        parts: [
+          { id: 'p_stile', name: 'Vertical Stile', stockId: 's_wood', length: 1471.6, width: 88.9, qty: 2, notes: 'Rout a through-dado', colorIndex: 0 },
+          { id: 'p_glass', name: 'Mirror Glass 1/8" (Reference)', stockId: 's_glass', length: 1493.8, width: 477.8, qty: 1, notes: 'Reference only', colorIndex: 6 },
+        ],
+      };
+      mirrorProj.buildPlan = generateStarterBuildPlan(mirrorProj);
+      const profile = createDefaultToolProfile();
+      profile.home.trim_router = true; // unblock so we inspect full flow
+      const sched = computeBuildSchedule(mirrorProj, profile);
+      const ws1 = sched.sessions.find((s) => s.location === 'workshop');
+      assert(ws1, 'has a workshop visit');
+      assert(ws1.transport.bringFromHome.some((i) => i.id === 'p_stile'), 'home-origin stile packed from home');
+      assert(ws1.transport.leaveAtHome.some((i) => i.id === 'p_glass'), 'reference mirror glass stays at home');
+      assert(ws1.transport.bringHomeAfter.some((i) => i.id === 'p_stile'), 'stile brought back home after workshop');
+
+      // Verify router step was auto-detected
+      assert(mirrorProj.buildPlan.steps.some((s) => (s.requiredTools || []).includes('router')), 'auto-generated router step');
+      // Verify blocked when trim router off
+      const blockedSched = computeBuildSchedule(mirrorProj, createDefaultToolProfile());
+      assert(blockedSched.summary.blockedCount >= 1, 'router step blocked with default profile');
+    });
+
+    test('Cycle detection in build scheduler terminates safely with warning flag', () => {
+      const proj = {
+        stocks: [],
+        parts: [],
+        buildPlan: {
+          version: 1,
+          stockOrigin: {},
+          steps: [
+            { id: 'x', title: 'Step X', phase: 'prep', locationPref: 'home', requiredTools: [], dependsOn: ['y'], partIds: [], done: false },
+            { id: 'y', title: 'Step Y', phase: 'prep', locationPref: 'home', requiredTools: [], dependsOn: ['x'], partIds: [], done: false },
+          ],
+        },
+      };
+      const sched = computeBuildSchedule(proj, createDefaultToolProfile());
+      assert(sched.hasCycleWarning === true, 'flags cycle warning');
+      const totalScheduled = sched.sessions.reduce((n, s) => n + s.steps.length, 0);
+      assert(totalScheduled === 2, 'schedules both steps without infinite loop');
+    });
+
+    test('Combined multi-project trip aggregates bringFromHome and maxLengthMm, and buildPlan round-trips JSON', () => {
+      const p1 = createSampleProject(); // has pre-authored buildPlan
+      const p2 = {
+        id: 'proj_console',
+        name: 'Console Table',
+        notes: '10° angled dadoes on table saw.',
+        stocks: [{ id: 'sc', type: 'sheet', name: 'Milled 3/4" × 8" Board (Existing)', length: 2438.4, width: 203.2, thickness: 19.05, cost: 0 }],
+        parts: [{ id: 'pt_top', name: 'Tabletop', stockId: 'sc', length: 1092.2, width: 203.2, qty: 1, notes: 'Cut 10° dadoes on table saw', colorIndex: 0 }],
+      };
+      p2.buildPlan = generateStarterBuildPlan(p2);
+
+      const trip = computeCombinedWorkshopTrip([p1, p2], [p1.id, p2.id], createDefaultToolProfile());
+      assert(trip.stepsByProject.length === 2, 'both projects included in combined trip');
+      assert(trip.bringFromHome.some((i) => i.name === 'Tabletop'), 'existing tabletop included in combined bringFromHome');
+      assertNear(trip.maxLengthMm, 1092.2, 0.1, 'maxLengthMm tracks longest carried piece');
+
+      // JSON round-trip preserves buildPlan
+      const payload = buildProjectExportPayload(p1);
+      const imported = parseImportedJson(payload);
+      assert(imported[0].buildPlan && imported[0].buildPlan.steps.length === p1.buildPlan.steps.length, 'buildPlan preserved across JSON export/import');
+    });
+
+    await Promise.all(pendingTests);
     const passed = results.filter((r) => r.ok).length;
     const failed = results.length - passed;
     const summaryEl = document.getElementById('summary');

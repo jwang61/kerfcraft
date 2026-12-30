@@ -39,10 +39,12 @@ import {
   applyStockThicknessChange,
 } from './assembly-math.js';
 import { AssemblyViewer3D } from './viewer-3d.js';
+import { computeBuildSchedule } from './build-planner.js';
+import { renderPlannerView, bindPlannerEvents } from './planner-view.js';
 
 // ---------- App State ----------
 let state = loadState();
-let activeView = 'build'; // 'build' | 'assembly3d' | 'layouts' | 'shop' | 'export'
+let activeView = 'build'; // 'build' | 'assembly3d' | 'layouts' | 'shop' | 'planner' | 'export'
 let selectedPartId = null;
 let layoutMaterialFilter = 'all';
 let shopFilter = 'remaining'; // 'remaining' | 'all' | 'done'
@@ -154,6 +156,7 @@ function syncChrome(plan) {
   const bParts = document.getElementById('badge-parts');
   const bStock = document.getElementById('badge-stock');
   const bShop = document.getElementById('badge-shop');
+  const bPlanner = document.getElementById('badge-planner');
   if (bParts) bParts.textContent = String(totalPartsCount);
   if (bStock) bStock.textContent = String(plan.summary.totalSheets + plan.summary.totalBoards);
   if (bShop) {
@@ -161,6 +164,14 @@ function syncChrome(plan) {
       ? Math.round((plan.summary.completedCount / plan.summary.totalCutInstances) * 100)
       : 0;
     bShop.textContent = `${pct}%`;
+  }
+  if (bPlanner) {
+    if (proj.buildPlan?.steps?.length) {
+      const sched = computeBuildSchedule(proj, state.toolProfile);
+      bPlanner.textContent = `${sched.summary.doneSteps}/${sched.summary.totalSteps}`;
+    } else {
+      bPlanner.textContent = '—';
+    }
   }
 
   // Unit pills
@@ -197,6 +208,18 @@ function render() {
   } else if (activeView === 'shop') {
     mainEl.innerHTML = renderShopView(proj, plan);
     bindShopEvents(proj);
+  } else if (activeView === 'planner') {
+    const plannerCtx = {
+      persistAndRender,
+      openModal,
+      closeModal,
+      showToast,
+      fmtDim,
+      toggleWakeLock,
+      isWakeLockActive: () => Boolean(wakeLockSentinel),
+    };
+    mainEl.innerHTML = renderPlannerView(proj, state, plannerCtx);
+    bindPlannerEvents(mainEl, proj, state, plannerCtx);
   } else if (activeView === 'export') {
     mainEl.innerHTML = renderExportView(proj, plan);
     bindExportEvents(proj, plan);
@@ -1752,25 +1775,27 @@ function bindShopEvents(proj) {
     showToast('Shop checklist reset');
   });
 
-  document.getElementById('btn-wakelock')?.addEventListener('click', async () => {
-    try {
-      if (wakeLockSentinel) {
-        await wakeLockSentinel.release();
+  document.getElementById('btn-wakelock')?.addEventListener('click', toggleWakeLock);
+}
+
+async function toggleWakeLock() {
+  try {
+    if (wakeLockSentinel) {
+      await wakeLockSentinel.release();
+      wakeLockSentinel = null;
+      showToast('Screen wake lock turned off');
+    } else {
+      wakeLockSentinel = await navigator.wakeLock.request('screen');
+      wakeLockSentinel.addEventListener('release', () => {
         wakeLockSentinel = null;
-        showToast('Screen wake lock turned off');
-      } else {
-        wakeLockSentinel = await navigator.wakeLock.request('screen');
-        wakeLockSentinel.addEventListener('release', () => {
-          wakeLockSentinel = null;
-          if (activeView === 'shop') render();
-        });
-        showToast('Screen will stay awake while cutting');
-      }
-      render();
-    } catch (err) {
-      showToast('Could not activate wake lock on this browser');
+        if (activeView === 'shop' || activeView === 'planner') render();
+      });
+      showToast('Screen will stay awake while building');
     }
-  });
+    render();
+  } catch (err) {
+    showToast('Could not activate wake lock on this browser');
+  }
 }
 
 // ---------- VIEW 4: BOM & EXPORT ----------
@@ -2653,6 +2678,12 @@ function openProjectsModal() {
     copy.id = uid('proj');
     copy.name = `${proj.name} (Copy)`;
     copy.completedCuts = {};
+    if (copy.buildPlan) {
+      copy.buildPlan.packedItems = {};
+      if (Array.isArray(copy.buildPlan.steps)) {
+        for (const s of copy.buildPlan.steps) s.done = false;
+      }
+    }
     state.projects.unshift(copy);
     state.activeProjectId = copy.id;
     closeModal();
