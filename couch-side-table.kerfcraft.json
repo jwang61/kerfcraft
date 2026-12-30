@@ -1,0 +1,637 @@
+{
+  "format": "kerfcraft-project",
+  "version": 1,
+  "exportedAt": "2026-12-30T15:20:00.000Z",
+  "project": {
+    "id": "proj_couch_side_table_4in",
+    "name": "Couch Side Table — 36\" × 4\" × 28\" (SOSS #100 Scoop Lids)",
+    "notes": "Narrow 36\" W × 4\" D × 28\" H couch-side console table trapped flush between wall and couch (7:1 height-to-depth — not freestanding). 1\" × 4\" Cherry legs (with 4-1/2\" × 3/4\" baseboard notches), 6\" Cherry center brace, two 13-15/16\" Cherry lids (planed to 15/16\" underside for zero-rock close) on SOSS #100 invisible mortise hinges (3/32\" top setback, two-step mortises) with Forstner scoop handles and 1/2\" magnetic catches. 1/2\" Baltic Birch trough with inset dividers (3-1/2\" C-to-C) and 1/4\" blind fluted dowels for all Cherry-to-Birch joints (zero brad nails).",
+    "createdAt": "2026-11-30T01:27:21.589Z",
+    "updatedAt": "2026-12-30T15:20:00.000Z",
+    "settings": {
+      "unit": "in-frac",
+      "fractionPrecision": 16,
+      "kerf": 3.175,
+      "sheetTrim": 0,
+      "lumberEndTrim": 0,
+      "edgeBandingOveragePct": 10,
+      "edgeBandingCostPerFoot": 0.35
+    },
+    "stocks": [
+      {
+        "id": "stk_cherry_1in",
+        "type": "lumber",
+        "name": "4/4 Cherry — 1\" × 4\" Milled (8' / 4')",
+        "length": 2438.4,
+        "width": 101.6,
+        "thickness": 25.4,
+        "cost": 35.31,
+        "altLengths": [
+          {
+            "length": 1219.2,
+            "cost": 17.66
+          }
+        ]
+      },
+      {
+        "id": "stk_cherry_lids",
+        "type": "lumber",
+        "name": "Cherry Lids — Planed to 15/16\" × 4\" (from 4/4 stock)",
+        "length": 1219.2,
+        "width": 101.6,
+        "thickness": 23.8125,
+        "cost": 0
+      },
+      {
+        "id": "stk_cherry_ledger",
+        "type": "lumber",
+        "name": "Cherry Scrap — 3/4\" × 1\" Outer Lid Ledgers",
+        "length": 304.8,
+        "width": 25.4,
+        "thickness": 19.05,
+        "cost": 0
+      },
+      {
+        "id": "stk_birch_half",
+        "type": "sheet",
+        "name": "1/2\" Baltic Birch (~12mm, 4×4 Sheet)",
+        "length": 1219.2,
+        "width": 1219.2,
+        "thickness": 12.7,
+        "cost": 70
+      }
+    ],
+    "parts": [
+      {
+        "id": "pt_side",
+        "name": "Side (Leg)",
+        "stockId": "stk_cherry_1in",
+        "length": 711.2,
+        "width": 101.6,
+        "qty": 2,
+        "grainLocked": true,
+        "edgeBanding": {
+          "top": false,
+          "bottom": false,
+          "left": false,
+          "right": false
+        },
+        "notes": "Bandsaw 4-1/2\" H × 3/4\" D rear-bottom baseboard notch; 10× 1/4\" blind dowel holes per leg (1/2\" deep for trough/brace, 11/16\" deep for ledger).",
+        "colorIndex": 0
+      },
+      {
+        "id": "pt_center_brace",
+        "name": "Center Top Brace",
+        "stockId": "stk_cherry_1in",
+        "length": 152.4,
+        "width": 101.6,
+        "qty": 1,
+        "grainLocked": true,
+        "edgeBanding": {
+          "top": false,
+          "bottom": false,
+          "left": false,
+          "right": false
+        },
+        "notes": "4× SOSS #100 two-step mortises (3/32\" top setback) on ends + 4× 1/4\" blind dowels (1/2\" deep, 3-1/2\" C-to-C) on underside. Do not roundover hinge seams.",
+        "colorIndex": 3
+      },
+      {
+        "id": "pt_lid",
+        "name": "Top Lid",
+        "stockId": "stk_cherry_lids",
+        "length": 354.0125,
+        "width": 101.6,
+        "qty": 2,
+        "grainLocked": true,
+        "edgeBanding": {
+          "top": false,
+          "bottom": false,
+          "left": false,
+          "right": false
+        },
+        "notes": "Cut 13-15/16\" (1/32\" long for trim in Step 4); plane 1/32\"–1/16\" off underside; 2× SOSS #100 two-step mortises (3/32\" top setback) on inner end; 1-1/4\"–1-1/2\" × 3/8\" deep Forstner scoop on outer end; 1/2\" × 1/8\" strike washer pocket underneath.",
+        "colorIndex": 1
+      },
+      {
+        "id": "pt_ledger",
+        "name": "Outer Lid Ledger",
+        "stockId": "stk_cherry_ledger",
+        "length": 76.2,
+        "width": 25.4,
+        "qty": 2,
+        "grainLocked": true,
+        "edgeBanding": {
+          "top": false,
+          "bottom": false,
+          "left": false,
+          "right": false
+        },
+        "notes": "Caliper-measure Birch (4\" - 2×T ≈ 3\"); keep full 1\" width. Centered 1/2\" × 1/8\" magnet pocket on top + 2× 1/4\" blind dowel holes (3/8\" deep) on back.",
+        "colorIndex": 7
+      },
+      {
+        "id": "pt_drawer_side",
+        "name": "Drawer Side",
+        "stockId": "stk_birch_half",
+        "length": 863.6,
+        "width": 127,
+        "qty": 2,
+        "grainLocked": true,
+        "edgeBanding": {
+          "top": false,
+          "bottom": false,
+          "left": false,
+          "right": false
+        },
+        "notes": "Front & back walls of trough (22\"–27\" height). 9/64\" clr holes for inset Dividers at 15-1/4\" & 18-3/4\" (1-1/4\" from top & bottom); 1/4\" × 13/16\" end dowels.",
+        "colorIndex": 4
+      },
+      {
+        "id": "pt_drawer_bottom",
+        "name": "Drawer Bottom",
+        "stockId": "stk_birch_half",
+        "length": 863.6,
+        "width": 101.6,
+        "qty": 1,
+        "grainLocked": true,
+        "edgeBanding": {
+          "top": false,
+          "bottom": false,
+          "left": false,
+          "right": false
+        },
+        "notes": "Plunge-rout 2-1/2\" × 7/8\" cord slot (26-1/2\" from left end, 1-5/8\" from Wall edge); 16× 9/64\" clr holes for #6 × 1\" screws; 1/4\" × 13/16\" end dowels.",
+        "colorIndex": 5
+      },
+      {
+        "id": "pt_drawer_divider",
+        "name": "Drawer Divider",
+        "stockId": "stk_birch_half",
+        "length": 127,
+        "width": 76.2,
+        "qty": 2,
+        "grainLocked": true,
+        "edgeBanding": {
+          "top": false,
+          "bottom": false,
+          "left": false,
+          "right": false
+        },
+        "notes": "Caliper-measure Birch (4\" - 2×T); inset 1\" under 6\" Center Brace (15\" from trough ends, 3-1/2\" C-to-C); 2× 1/4\" × 13/16\" vertical dowels in top edge.",
+        "colorIndex": 6
+      },
+      {
+        "id": "pt_lower_brace",
+        "name": "Lower Brace",
+        "stockId": "stk_birch_half",
+        "length": 863.6,
+        "width": 101.6,
+        "qty": 1,
+        "grainLocked": true,
+        "edgeBanding": {
+          "top": false,
+          "bottom": false,
+          "left": false,
+          "right": false
+        },
+        "notes": "Non-load-bearing leg tie at 5-5/8\" above floor; 2× 1/4\" × 13/16\" blind dowels per end (1\" & 3\" from Wall edge).",
+        "colorIndex": 2
+      }
+    ],
+    "assembly3d": {
+      "pt_side__1": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "orient": "L_Y_W_Z"
+      },
+      "pt_side__2": {
+        "x": 889,
+        "y": 0,
+        "z": 0,
+        "orient": "L_Y_W_Z"
+      },
+      "pt_center_brace__1": {
+        "x": 381,
+        "y": 685.8,
+        "z": 0,
+        "orient": "L_X_W_Z"
+      },
+      "pt_lid__1": {
+        "x": 26.19375,
+        "y": 687.3875,
+        "z": 0,
+        "orient": "L_X_W_Z"
+      },
+      "pt_lid__2": {
+        "x": 534.19375,
+        "y": 687.3875,
+        "z": 0,
+        "orient": "L_X_W_Z"
+      },
+      "pt_ledger__1": {
+        "x": 25.4,
+        "y": 666.75,
+        "z": 12.7,
+        "orient": "L_Z_W_X"
+      },
+      "pt_ledger__2": {
+        "x": 863.6,
+        "y": 666.75,
+        "z": 12.7,
+        "orient": "L_Z_W_X"
+      },
+      "pt_drawer_side__1": {
+        "x": 25.4,
+        "y": 558.8,
+        "z": 0,
+        "orient": "L_X_W_Y"
+      },
+      "pt_drawer_side__2": {
+        "x": 25.4,
+        "y": 558.8,
+        "z": 88.9,
+        "orient": "L_X_W_Y"
+      },
+      "pt_drawer_bottom__1": {
+        "x": 25.4,
+        "y": 546.1,
+        "z": 0,
+        "orient": "L_X_W_Z"
+      },
+      "pt_drawer_divider__1": {
+        "x": 406.4,
+        "y": 558.8,
+        "z": 12.7,
+        "orient": "L_Y_W_Z"
+      },
+      "pt_drawer_divider__2": {
+        "x": 495.3,
+        "y": 558.8,
+        "z": 12.7,
+        "orient": "L_Y_W_Z"
+      },
+      "pt_lower_brace__1": {
+        "x": 25.4,
+        "y": 142.875,
+        "z": 0,
+        "orient": "L_X_W_Z"
+      }
+    },
+    "rulers3d": [],
+    "completedCuts": {},
+    "buildPlan": {
+      "version": 1,
+      "stockOrigin": {
+        "stk_cherry_1in": "home",
+        "stk_cherry_lids": "home",
+        "stk_cherry_ledger": "home",
+        "stk_birch_half": "home"
+      },
+      "hardware": [
+        {
+          "id": "hw_soss100",
+          "name": "SOSS Model #100 Invisible Mortise Hinges (1\" L × 3/8\" W × 15/32\" D, incl. #5 × 3/4\" screws)",
+          "qty": "4× (2 per lid)",
+          "category": "hardware",
+          "note": "Mount at 3/32\" max setback from top face in two-step mortises (1\" × 3/32\" flange + 5/8\" × 15/32\" barrel); opens 0°–180° with zero bind.",
+          "checked": false
+        },
+        {
+          "id": "hw_dowels",
+          "name": "1/4\" Fluted Hardwood Dowels (1-1/4\" + 1\")",
+          "qty": "24 used (1 pack of 36–50)",
+          "category": "fasteners",
+          "note": "20× 1-1/4\" (trough/lower brace/center brace) + 4× 1\" (or trim 4 down for 1\" Outer Ledgers). Bore 1/16\" extra glue-pocket depth.",
+          "checked": false
+        },
+        {
+          "id": "hw_dowel_centers",
+          "name": "1/4\" Steel Dowel Center Points",
+          "qty": "1 pack (4–8 pins)",
+          "category": "tools",
+          "note": "Exact blind-dowel transfer onto Cherry legs, ledgers, and 6\" Center Brace.",
+          "checked": false
+        },
+        {
+          "id": "hw_magnets",
+          "name": "1/2\" × 1/8\" Neodymium Disc Magnets + 1/2\" Steel Strike Washers",
+          "qty": "2 pairs",
+          "category": "hardware",
+          "note": "Flush-recessed into 1\" Outer Ledgers (1/4\" wall margin) & lid undersides.",
+          "checked": false
+        },
+        {
+          "id": "hw_screws_6",
+          "name": "#6 × 1\" Flat-Head Wood Screws",
+          "qty": "24 used (1× 50-pack)",
+          "category": "fasteners",
+          "note": "1/2\" Birch-to-Birch trough only (16 bottom + 8 sides→dividers). Never use brad nails or #8 screws in 1/2\" plywood edges.",
+          "checked": false
+        },
+        {
+          "id": "hw_bumpers",
+          "name": "3/8\" Clear Silicone Bumper Dots (1/16\" thick, optional)",
+          "qty": "4× (1 pack)",
+          "category": "hardware",
+          "note": "Use on 27\" Outer Ledgers if lids are planed 1/16\" thinner (to 15/16\") for silent, dead-flush close.",
+          "checked": false
+        },
+        {
+          "id": "hw_bits",
+          "name": "Drill & Router Bits (1/4\" brad-point, 1/2\" & 1-1/4\"–1-1/2\" Forstner, 3/32\" & 5/64\" pilots, 9/64\" clr, 3/8\" spiral, 1/8\" roundover)",
+          "qty": "1 set",
+          "category": "tools",
+          "note": "3/32\" pilot prevents splitting 1/2\" (~12mm) Baltic Birch edges; 5/64\" pilot for #5 SOSS screws; 3/8\" chisel to square SOSS flange corners.",
+          "checked": false
+        },
+        {
+          "id": "hw_consumables",
+          "name": "Wood Glue (Titebond II/III), 5-min Epoxy, Blue Tape, 120/180/220 Sandpaper, Satin Wipe-On Poly or Hardwax Oil",
+          "qty": "As needed",
+          "category": "consumables",
+          "note": "Pre-finish Birch trough interior before glue-up; finish both top and bottom faces of lids equally.",
+          "checked": false
+        }
+      ],
+      "packedItems": {},
+      "steps": [
+        {
+          "id": "step_plane_lids",
+          "title": "Plane 1/32\"–1/16\" Off Lid Undersides",
+          "phase": "milling",
+          "locationPref": "workshop",
+          "requiredTools": [
+            "jointer_planer"
+          ],
+          "dependsOn": [],
+          "partIds": [
+            "pt_lid"
+          ],
+          "carryItems": [
+            "Top Lids (2)",
+            "Calipers"
+          ],
+          "overnightCure": false,
+          "createsAssembly": "",
+          "notes": "Plane 1/32\"–1/16\" off the underside of both 13-15/16\" Top Lids (to 31/32\"–15/16\" thick) while keeping Legs & 6\" Center Brace at 1\". Since SOSS #100 hinges reference 3/32\" down from the top face, the lids close dead flush at 28\" while floating clear of any Birch trough high spots.",
+          "routerFallbackNote": "",
+          "done": false
+        },
+        {
+          "id": "step_baseboard_notches",
+          "title": "Bandsaw Rear Baseboard Notches on Legs",
+          "phase": "cutting",
+          "locationPref": "workshop",
+          "requiredTools": [
+            "bandsaw"
+          ],
+          "dependsOn": [],
+          "partIds": [
+            "pt_side"
+          ],
+          "carryItems": [
+            "Cherry Legs (2)",
+            "Actual baseboard measurement",
+            "Square & pencil"
+          ],
+          "overnightCure": false,
+          "createsAssembly": "",
+          "notes": "Verify your actual wall baseboard height/thickness first, then bandsaw the 4-1/2\" H × 3/4\" D rear-bottom notch on both 28\" Cherry legs (clears Lower Brace by 1-1/8\").",
+          "routerFallbackNote": "",
+          "done": false
+        },
+        {
+          "id": "step_scoop_handles",
+          "title": "Bore Top-Edge Scoop Handles & Strike Washer Pockets",
+          "phase": "joinery",
+          "locationPref": "workshop",
+          "requiredTools": [
+            "drill_press"
+          ],
+          "dependsOn": [
+            "step_plane_lids"
+          ],
+          "partIds": [
+            "pt_lid"
+          ],
+          "carryItems": [
+            "Top Lids (2)",
+            "1\" scrap Cherry backer block",
+            "1-1/4\"–1-1/2\" Forstner bit",
+            "1/2\" Forstner bit",
+            "Clamps"
+          ],
+          "overnightCure": false,
+          "createsAssembly": "",
+          "notes": "Clamp each 13-15/16\" lid tightly against a 1\" scrap backer block on the drill press and bore a 1-1/4\" or 1-1/2\" Forstner bit centered on the outer end seam (2\" from front/back) to 3/8\" depth. Flip and bore 1/2\" × 1/8\" strike washer pockets 1/2\" from the outer end (leaves 7/16\"–1/2\" solid wood between scoop and washer).",
+          "routerFallbackNote": "",
+          "done": false
+        },
+        {
+          "id": "step_cord_slot",
+          "title": "Cut Cord Pass-Through Slot in Birch Drawer Bottom",
+          "phase": "joinery",
+          "locationPref": "auto",
+          "requiredTools": [
+            "router"
+          ],
+          "dependsOn": [],
+          "partIds": [
+            "pt_drawer_bottom"
+          ],
+          "carryItems": [
+            "Birch Drawer Bottom",
+            "3/8\" spiral bit",
+            "Simple slot template / edge guide"
+          ],
+          "overnightCure": false,
+          "createsAssembly": "",
+          "notes": "Plunge-rout a 2-1/2\" × 7/8\" stadium cord slot centered 26-1/2\" from the left trough end and 1-5/8\" from the Wall edge (widen to 1-1/4\" if passing bulky plugs).",
+          "routerFallbackNote": "Without a router: drill two 7/8\" Forstner holes 1-5/8\" apart on the drill press and connect the tangents with a pull saw or jigsaw.",
+          "done": false
+        },
+        {
+          "id": "step_soss100_mortises",
+          "title": "Cut 8× SOSS #100 Two-Step Invisible Hinge Mortises",
+          "phase": "joinery",
+          "locationPref": "auto",
+          "requiredTools": [
+            "router"
+          ],
+          "dependsOn": [
+            "step_plane_lids"
+          ],
+          "partIds": [
+            "pt_center_brace",
+            "pt_lid"
+          ],
+          "carryItems": [
+            "6\" Center Brace",
+            "Top Lids (2)",
+            "4× SOSS #100 hinges",
+            "3/8\" spiral bit",
+            "3/8\" sharp chisel",
+            "1\" scrap cauls"
+          ],
+          "overnightCure": false,
+          "createsAssembly": "",
+          "notes": "CRITICAL: Reference top edge of 3/8\" mortise exactly 3/32\" (0.094\") below top show face (SOSS Drawing #3940-C max setback) at 1\" & 3\" from Wall edge. Cut in two steps: (A) 1\" L × 3/8\" W × 3/32\" D shallow flange recess, then (B) 5/8\" L × 3/8\" W × 15/32\" D inner barrel pocket. Square flange corners lightly with a 3/8\" chisel. Test on 1\" scrap first!",
+          "routerFallbackNote": "Without a router: bore overlapping 3/8\" brad-point/Forstner holes on the drill press (stopped at 3/32\" for flange, 15/32\" for inner 5/8\" barrel) and pare cleanly to layout lines with a sharp 3/8\" chisel.",
+          "done": false
+        },
+        {
+          "id": "step_roundovers",
+          "title": "Ease Outer Cherry Edges (1/8\" Roundover — Skip Hinge Seams)",
+          "phase": "joinery",
+          "locationPref": "auto",
+          "requiredTools": [
+            "router"
+          ],
+          "dependsOn": [
+            "step_baseboard_notches",
+            "step_scoop_handles",
+            "step_soss100_mortises"
+          ],
+          "partIds": [
+            "pt_side",
+            "pt_center_brace",
+            "pt_lid"
+          ],
+          "carryItems": [
+            "Cherry Legs, Center Brace & Lids",
+            "1/8\" roundover bit"
+          ],
+          "overnightCure": false,
+          "createsAssembly": "",
+          "notes": "Run a 1/8\" roundover along outer leg edges and front/back long edges of lids & Center Brace. Do NOT roundover the two SOSS hinge-seam top edges (hand-ease 1/32\" max so you stay clear of the 3/32\" setback), and defer the outer scoop ends until after Step 9 dry-fit trimming.",
+          "routerFallbackNote": "Without a router: ease outer edges evenly using a block plane or 120-grit sanding block.",
+          "done": false
+        },
+        {
+          "id": "step_predrill_birch_and_ledgers",
+          "title": "Pre-Drill All Birch Screw/Dowel Holes & Prep 1\" Outer Ledgers",
+          "phase": "prep",
+          "locationPref": "home",
+          "requiredTools": [
+            "drill"
+          ],
+          "dependsOn": [
+            "step_cord_slot"
+          ],
+          "partIds": [
+            "pt_drawer_bottom",
+            "pt_drawer_side",
+            "pt_drawer_divider",
+            "pt_lower_brace",
+            "pt_ledger",
+            "pt_lid"
+          ],
+          "carryItems": [
+            "Self-centering doweling jig",
+            "1/4\" brad-point, 3/32\" pilot, 9/64\" clr, 1/2\" Forstner bits",
+            "5-min epoxy",
+            "2 pairs 1/2\" magnets & washers"
+          ],
+          "overnightCure": false,
+          "createsAssembly": "",
+          "notes": "Pre-drill 16× 9/64\" clr holes in Drawer Bottom + 8× 9/64\" clr holes through Drawer Sides into inset Dividers (at 15-1/4\" & 18-3/4\", explicitly 1-1/4\" from top & bottom to clear bottom screws) and 3/32\" pilots in mating Birch edges. Bore 1/4\" × 13/16\" blind dowel holes (1/16\" glue pocket) in all Birch ends and top edges of both Dividers. Bore 1/2\" × 1/8\" magnet pockets in 1\" Outer Ledgers, epoxy magnets & lid strike washers flush, and bore 2× 1/4\" × 3/8\" dowel holes in each ledger back.",
+          "routerFallbackNote": "",
+          "done": false
+        },
+        {
+          "id": "step_trough_assembly",
+          "title": "Pre-Finish Interior & Assemble 1/2\" Baltic Birch Trough",
+          "phase": "assembly",
+          "locationPref": "home",
+          "requiredTools": [
+            "orbital_sander",
+            "hand_finish",
+            "glue_clamps",
+            "fasteners",
+            "drill"
+          ],
+          "dependsOn": [
+            "step_predrill_birch_and_ledgers"
+          ],
+          "partIds": [
+            "pt_drawer_bottom",
+            "pt_drawer_side",
+            "pt_drawer_divider"
+          ],
+          "carryItems": [
+            "24× #6 × 1\" wood screws",
+            "Wood glue & clamps",
+            "180-grit sandpaper & finish"
+          ],
+          "overnightCure": false,
+          "createsAssembly": "Birch Trough Sub-Assembly",
+          "notes": "Sand inside Birch faces to 180 grit and pre-finish before glue-up. Glue & screw Drawer Sides to Drawer Bottom and inset Dividers at 15\" from trough ends (15-1/4\" & 18-3/4\" CL, 3-1/2\" C-to-C) with pre-drilled 1/4\" dowel holes facing UP. Check diagonals for square. Zero brad nails.",
+          "routerFallbackNote": "",
+          "done": false
+        },
+        {
+          "id": "step_carcass_glueup",
+          "title": "Blind-Dowel & Glue Cherry Legs, Lower Brace & 1\" Outer Ledgers",
+          "phase": "glueup",
+          "locationPref": "home",
+          "requiredTools": [
+            "drill",
+            "glue_clamps"
+          ],
+          "dependsOn": [
+            "step_roundovers",
+            "step_trough_assembly"
+          ],
+          "partIds": [
+            "pt_side",
+            "pt_lower_brace",
+            "pt_ledger"
+          ],
+          "carryItems": [
+            "1/4\" steel dowel center points",
+            "16× 1/4\" × 1-1/4\" dowels",
+            "4× 1/4\" × 1\" dowels",
+            "36\"+ bar/pipe clamps"
+          ],
+          "overnightCure": false,
+          "createsAssembly": "Main Table Carcass (Center Brace OFF)",
+          "notes": "LEAVE 6\" CENTER BRACE OFF! Use 1/4\" center points to transfer trough & lower brace dowels onto Cherry leg insides (trough top at 27\", lower brace at 5-5/8\"), bore 1/2\" deep blind holes, pre-size Birch ends with glue, and glue/clamp with 16× 1-1/4\" dowels. Transfer & bore 11/16\" deep leg holes for both 1\" Outer Ledgers (26-1/4\"–27\", or 1/32\"–1/16\" proud if no silicone pads) and glue with 4× 1\" dowels.",
+          "routerFallbackNote": "",
+          "done": false
+        },
+        {
+          "id": "step_dryfit_and_install_top",
+          "title": "Dry-Fit SOSS #100 Lids, Glue Center Brace Last & Finish",
+          "phase": "install",
+          "locationPref": "home",
+          "requiredTools": [
+            "drill",
+            "glue_clamps",
+            "orbital_sander",
+            "hand_finish"
+          ],
+          "dependsOn": [
+            "step_carcass_glueup"
+          ],
+          "partIds": [
+            "pt_center_brace",
+            "pt_lid"
+          ],
+          "carryItems": [
+            "4× SOSS #100 hinges + #5 × 3/4\" screws",
+            "5/64\" pilot bit",
+            "4× 1/4\" × 1-1/4\" dowels + center points",
+            "Painter's tape & satin finish"
+          ],
+          "overnightCure": false,
+          "createsAssembly": "Completed Couch Side Table",
+          "notes": "Screw SOSS #100 hinges into 6\" Center Brace & both lids (5/64\" pilots), dry-fit entire top on carcass, test 0°–95°+ swing & magnetic catches, and trim outer lid ends for 1/16\" reveals (then ease outer edges). Mark Center Brace with tape, unscrew lids, transfer 4× divider dowels to Center Brace underside (tape SOSS leaves clear), bore 1/2\" deep holes (3/8\" clear of SOSS screws), and glue/clamp Center Brace down. Sand 120→180→220, finish Cherry equally on BOTH top & bottom lid faces so they stay flat, and re-attach lids.",
+          "routerFallbackNote": "",
+          "done": false
+        }
+      ]
+    }
+  }
+}
