@@ -187,7 +187,7 @@ export function evaluateStepEligibility(step, toolProfile, context = {}) {
     );
     let blockReason;
     if (needsRouter && missingBoth.length === 1) {
-      blockReason = 'Needs Router — enable Home Trim Router or Workshop Router Certification';
+      blockReason = 'Needs Router (currently blocked)';
     } else if (missingBoth.length > 0) {
       blockReason = `Missing tool(s) at both locations: ${missingBoth.map(formatToolName).join(', ')}`;
     } else {
@@ -295,7 +295,6 @@ export function normalizeBuildPlan(raw, project = null) {
         overnightCure: Boolean(s.overnightCure),
         createsAssembly: s.createsAssembly ? String(s.createsAssembly).trim() : '',
         notes: String(s.notes || ''),
-        routerFallbackNote: String(s.routerFallbackNote || ''),
         done: Boolean(s.done),
         ...(s.userAdded ? { userAdded: true } : {}),
       }))

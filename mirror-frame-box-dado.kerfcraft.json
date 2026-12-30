@@ -228,14 +228,18 @@
           "title": "Inspect Boards, Orient Cupping & Trim to Final Length",
           "phase": "cutting",
           "locationPref": "workshop",
-          "requiredTools": ["miter_saw"],
+          "requiredTools": [
+            "miter_saw"
+          ],
           "dependsOn": [],
-          "partIds": ["pt_box_stile", "pt_box_rail"],
+          "partIds": [
+            "pt_box_stile",
+            "pt_box_rail"
+          ],
           "carryItems": [],
           "overnightCure": false,
           "createsAssembly": "",
           "notes": "Verify mirror's cracked corner extends < 7/16\" inward. Orient any stile cupping with the concave (hollow) face inward and any slight side bow outward away from glass. Crosscut 2× Vertical Stiles to 57 15/16\" and 2× Horizontal Rails to 19 11/16\" (or 19 3/4\" if stiles bow noticeably). Label Back Edge & Inside Face on all 4 boards.",
-          "routerFallbackNote": "",
           "done": false
         },
         {
@@ -243,14 +247,20 @@
           "title": "Rout 1/2\" Deep Dadoes Safely (4 Shallow 1/8\" Passes)",
           "phase": "joinery",
           "locationPref": "auto",
-          "requiredTools": ["router"],
-          "dependsOn": ["step_1_prep_trim"],
-          "partIds": ["pt_box_stile", "pt_box_rail"],
+          "requiredTools": [
+            "router"
+          ],
+          "dependsOn": [
+            "step_1_prep_trim"
+          ],
+          "partIds": [
+            "pt_box_stile",
+            "pt_box_rail"
+          ],
           "carryItems": [],
           "overnightCure": false,
           "createsAssembly": "",
           "notes": "Clamp each board flat on its 3 1/2\" face (inside face up) with guide set 1\" from the back edge. Cut in 4 shallow passes (1/8\" → 1/4\" → 3/8\" → 1/2\"), feeding against bit rotation and vacuuming dust between passes. Stiles: through-dado end-to-end. Rails: stopped dado stopping 3/8\" from each end so groove stays hidden on outside faces.",
-          "routerFallbackNote": "On a router table, clamp Start & Stop blocks 19 5/16\" from the bit edges for the stopped rail dadoes and hinge down from the far right end (never tip away from the fence).",
           "done": false
         },
         {
@@ -258,14 +268,20 @@
           "title": "Drill Clearance & Pilot Holes (Using Screws as Clamps)",
           "phase": "prep",
           "locationPref": "home",
-          "requiredTools": ["drill"],
-          "dependsOn": ["step_2_rout_dados"],
-          "partIds": ["pt_box_stile", "pt_box_rail"],
+          "requiredTools": [
+            "drill"
+          ],
+          "dependsOn": [
+            "step_2_rout_dados"
+          ],
+          "partIds": [
+            "pt_box_stile",
+            "pt_box_rail"
+          ],
           "carryItems": [],
           "overnightCure": false,
           "createsAssembly": "",
           "notes": "Mark 3 screw centers at each end of both rails (7/16\" from end, at 1 5/8\", 2 3/8\", and 3 1/8\" from back edge — all well ahead of the 1\" dado). Drill 11/64\" clearance holes through the rails and countersink flush so threads slip freely and pull joints tight. Dry-fit U-frame and Top Rail and transfer-drill 7/64\" pilot holes (1 1/4\" deep) into stile ends.",
-          "routerFallbackNote": "",
           "done": false
         },
         {
@@ -273,14 +289,22 @@
           "title": "Glue, Screw & Brace Bottom U-Frame",
           "phase": "glueup",
           "locationPref": "home",
-          "requiredTools": ["glue_clamps", "drill", "fasteners"],
-          "dependsOn": ["step_3_drill_holes"],
-          "partIds": ["pt_box_stile", "pt_box_rail"],
+          "requiredTools": [
+            "glue_clamps",
+            "drill",
+            "fasteners"
+          ],
+          "dependsOn": [
+            "step_3_drill_holes"
+          ],
+          "partIds": [
+            "pt_box_stile",
+            "pt_box_rail"
+          ],
           "carryItems": [],
           "overnightCure": true,
           "createsAssembly": "Glued U-Frame (Bottom Rail + Stiles)",
           "notes": "Pre-size stile bottom end-grain with a thin glue coat (wait 2–3 min), apply fresh glue, hold square against a carpenter's square, and drive 3× #8 × 2\" screws per corner (center first). Wipe dado squeeze-out immediately. Lock 90° by tucking 2× 2\" × 5/8\" bent inside L-braces into the 1\" rear pocket (recessed 3/16\" from back edge) with 7/64\" pilot holes and #8 × 3/4\" screws. Confirm top inside width is 17 15/16\".",
-          "routerFallbackNote": "",
           "done": false
         },
         {
@@ -288,14 +312,21 @@
           "title": "Sand & Finish All Faces Evenly",
           "phase": "finish",
           "locationPref": "home",
-          "requiredTools": ["orbital_sander", "hand_finish"],
-          "dependsOn": ["step_4_glue_uframe"],
-          "partIds": ["pt_box_stile", "pt_box_rail"],
+          "requiredTools": [
+            "orbital_sander",
+            "hand_finish"
+          ],
+          "dependsOn": [
+            "step_4_glue_uframe"
+          ],
+          "partIds": [
+            "pt_box_stile",
+            "pt_box_rail"
+          ],
           "carryItems": [],
           "overnightCure": true,
           "createsAssembly": "",
           "notes": "Sand all show faces and ease sharp front edges with 180–220 grit sandpaper. Apply wood finish equally to ALL faces — including the back rim and rear 1\" pocket — on both the U-frame and unattached Top Rail to prevent moisture-driven cupping. Let cure fully before handling glass.",
-          "routerFallbackNote": "",
           "done": false
         },
         {
@@ -303,14 +334,21 @@
           "title": "Cushion Mirror, Slide In & Cap Top Rail (No Glue)",
           "phase": "assembly",
           "locationPref": "home",
-          "requiredTools": ["drill", "fasteners"],
-          "dependsOn": ["step_5_sand_finish"],
-          "partIds": ["pt_mirror_glass", "pt_box_rail"],
+          "requiredTools": [
+            "drill",
+            "fasteners"
+          ],
+          "dependsOn": [
+            "step_5_sand_finish"
+          ],
+          "partIds": [
+            "pt_mirror_glass",
+            "pt_box_rail"
+          ],
           "carryItems": [],
           "overnightCure": false,
           "createsAssembly": "Completed Box Mirror Frame",
           "notes": "Apply 1/16\" (or 1/8\") closed-cell foam glazing tape around the back perimeter of the tapered mirror (keep light, even cushioning around the cracked corner). Slide mirror down into the U-frame dadoes. Drop Top Rail on WITHOUT glue (keeps mirror replaceable), drive 6× #8 × 2\" top screws, and install the top 2× 2\" × 5/8\" inside L-braces recessed 3/16\" in the 1\" pocket with #8 × 3/4\" screws.",
-          "routerFallbackNote": "",
           "done": false
         },
         {
@@ -318,14 +356,20 @@
           "title": "Mount D-Rings & Hang on Wall",
           "phase": "install",
           "locationPref": "home",
-          "requiredTools": ["drill", "fasteners"],
-          "dependsOn": ["step_6_install_mirror"],
-          "partIds": ["pt_box_stile"],
+          "requiredTools": [
+            "drill",
+            "fasteners"
+          ],
+          "dependsOn": [
+            "step_6_install_mirror"
+          ],
+          "partIds": [
+            "pt_box_stile"
+          ],
           "carryItems": [],
           "overnightCure": false,
           "createsAssembly": "",
           "notes": "Mount 2× heavy-duty D-rings centered on the uncut 7/8\" back rim of vertical stiles, 14\" down from top (5/64\" pilot holes, #6 × 3/4\" screws). Add optional felt/rubber bumpers on bottom back corners. Measure exact D-ring spacing (~18 13/16\" ≠ 16\" OC studs): hit one stud if possible (#10 × 2 1/2\" screw) and use a 3/16\"-24 TOGGLER Snaptoggle (pan-head bolt) on any hollow-drywall side. Hang directly on both D-rings.",
-          "routerFallbackNote": "",
           "done": false
         }
       ],

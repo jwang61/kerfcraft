@@ -226,7 +226,7 @@ function isSimpleBulletStep(step) {
   const hasTools = Array.isArray(step.requiredTools) && step.requiredTools.length > 0;
   const hasDeps = Array.isArray(step.dependsOn) && step.dependsOn.length > 0;
   const hasParts = Array.isArray(step.partIds) && step.partIds.length > 0;
-  return !hasTools && !hasDeps && !hasParts && !step.overnightCure && !step.createsAssembly && !step.notes && !step.routerFallbackNote;
+  return !hasTools && !hasDeps && !hasParts && !step.overnightCure && !step.createsAssembly && !step.notes;
 }
 
 function renderPartSwatches(partIds, partById) {
@@ -311,26 +311,45 @@ function renderInlineEditForm(editState, showAutoOption = true) {
     </form>`;
 }
 
+function ensureCustomBring(state) {
+  if (!Array.isArray(state.customBringItems)) state.customBringItems = [];
+  return state.customBringItems;
+}
+
+function renderCustomBringRows(state) {
+  const items = ensureCustomBring(state);
+  return items.map((item) => `
+    <div class="custom-bring-row">
+      <button type="button" class="pack-row ${item.packed ? 'is-packed' : ''}" data-toggle-custom-bring="${esc(item.id)}">
+        <span class="pack-check">${item.packed ? '✓' : ''}</span>
+        <span class="pack-name">${esc(item.text)}</span>
+      </button>
+      <button type="button" class="btn btn-sm btn-danger btn-icon-sm no-print" data-del-custom-bring="${esc(item.id)}" title="Remove item">✕</button>
+    </div>`).join('');
+}
+
+function renderCustomBringForm(formId) {
+  return `
+    <form class="custom-bring-form no-print" data-custom-bring-form="${esc(formId)}">
+      <input type="text" class="input custom-bring-input" data-custom-bring-input="1" placeholder="+ Add custom item to bring from home..." autocomplete="off" />
+      <button type="submit" class="btn btn-sm">+ Add</button>
+    </form>`;
+}
+
 function renderSharedBulletRow(b, showSharedTag = false) {
-  const isEditing = inlineEdit && inlineEdit.kind === 'bullet' && inlineEdit.id === b.id;
-  const locIcon = b.location === 'workshop' ? '🏭' : '🏠';
   return `
     <div class="shop-cut-row planner-step-row planner-bullet-row ${b.done ? 'is-done' : ''}">
       <button type="button" class="shop-check planner-check-btn" data-toggle-bullet="${esc(b.id)}" aria-label="${b.done ? 'Mark incomplete' : 'Mark complete'}">${b.done ? '✓' : ''}</button>
       <div class="shop-cut-info">
-        ${isEditing
-          ? renderInlineEditForm(inlineEdit, false)
-          : `<div class="planner-step-head">
-               <span class="shop-cut-name">${esc(b.text)}</span>
-               ${showSharedTag ? `<span class="proj-tag proj-tag-shared">Shared</span>` : ''}
-             </div>`}
+        <div class="planner-step-head">
+          <span class="shop-cut-name">${esc(b.text)}</span>
+          ${showSharedTag ? `<span class="proj-tag proj-tag-shared">Shared</span>` : ''}
+        </div>
       </div>
-      ${isEditing ? '' : `
       <div class="planner-step-actions no-print">
-        <button type="button" class="btn btn-sm" data-cycle-bullet-loc="${esc(b.id)}" title="Move between Home & Workshop">${locIcon}</button>
-        <button type="button" class="btn btn-sm btn-icon-sm" data-inline-edit-bullet="${esc(b.id)}" title="Edit text">✎</button>
+        <button type="button" class="btn btn-sm" data-edit-bullet="${esc(b.id)}" title="Edit bullet">Edit</button>
         <button type="button" class="btn btn-sm btn-danger btn-icon-sm" data-del-bullet="${esc(b.id)}" title="Delete bullet">✕</button>
-      </div>`}
+      </div>
     </div>`;
 }
 
@@ -359,7 +378,7 @@ function renderStepRow(step, ctx) {
   const pendingDeps = !step.done ? deps.filter((d) => !d.done) : [];
   const expandKey = `${proj.id}:${step.id}`;
   const isExpanded = expandedStepIds.has(expandKey);
-  const hasDetails = !isSimple || Boolean(step.eligibility?.warning || step.cycleForced || step.notes || step.routerFallbackNote);
+  const hasDetails = !isSimple || Boolean(step.eligibility?.warning || step.cycleForced || step.notes);
 
   const detailsHtml = hasDetails && isExpanded ? `
     <div class="step-details">
@@ -376,7 +395,6 @@ function renderStepRow(step, ctx) {
       ${step.eligibility?.warning ? `<div class="planner-warn">⚠️ ${esc(step.eligibility.warning)}</div>` : ''}
       ${step.cycleForced ? `<div class="planner-warn">⚠️ Dependency cycle detected — scheduled manually to break loop.</div>` : ''}
       ${step.notes ? `<div class="planner-note">${esc(step.notes)}</div>` : ''}
-      ${step.routerFallbackNote ? `<div class="planner-fallback">💡 ${esc(step.routerFallbackNote)}</div>` : ''}
     </div>` : '';
 
   return `
@@ -392,27 +410,26 @@ function renderStepRow(step, ctx) {
                </button>${detailsHtml}`
             : `<div class="planner-step-head"><span class="shop-cut-name">${esc(step.title)}</span></div>`}
       </div>
-      ${readonly || isEditing ? '' : `
+      ${readonly ? '' : `
       <div class="planner-step-actions no-print">
-        <button type="button" class="btn btn-sm" data-cycle-loc="${esc(step.id)}" data-proj-id="${esc(proj.id)}" title="${esc(locTitle)}">${locLabel}</button>
         ${showReorder ? `
           <button type="button" class="btn btn-sm btn-icon-sm" data-move-step="${esc(step.id)}" data-move-dir="-1" title="Move up" ${indexInPlan <= 0 ? 'disabled' : ''}>↑</button>
           <button type="button" class="btn btn-sm btn-icon-sm" data-move-step="${esc(step.id)}" data-move-dir="1" title="Move down" ${indexInPlan >= totalInPlan - 1 ? 'disabled' : ''}>↓</button>` : ''}
-        <button type="button" class="btn btn-sm btn-icon-sm" data-inline-edit-step="${esc(step.id)}" data-proj-id="${esc(proj.id)}" title="Quick edit text">✎</button>
-        <button type="button" class="btn btn-sm btn-icon-sm" data-edit-step="${esc(step.id)}" data-proj-id="${esc(proj.id)}" title="Full step details (tools, parts, prerequisites)">⋯</button>
+        <button type="button" class="btn btn-sm" data-edit-step="${esc(step.id)}" data-proj-id="${esc(proj.id)}" title="Edit step (name, location, tools, parts, prerequisites)">Edit</button>
         <button type="button" class="btn btn-sm btn-danger btn-icon-sm" data-del-step="${esc(step.id)}" data-proj-id="${esc(proj.id)}" title="Delete">✕</button>
       </div>`}
     </div>`;
 }
 
-function renderTransportPanel(session, proj, fmtDim) {
+function renderTransportPanel(session, proj, fmtDim, state) {
   const t = session.transport;
   if (!t) return '';
   const packedMap = proj.buildPlan?.packedItems || {};
   const packKey = (id) => `${session.id}:${id}`;
+  const customItems = state ? ensureCustomBring(state) : [];
 
-  const bringRows = t.bringFromHome.length === 0
-    ? `<div class="transport-empty">No wood pieces from home needed for this visit.</div>`
+  const bringRows = t.bringFromHome.length === 0 && customItems.length === 0
+    ? `<div class="transport-empty">No items from home yet. Add one below if needed.</div>`
     : t.bringFromHome.map((item) => {
         const key = packKey(item.id);
         const packed = Boolean(packedMap[key]);
@@ -425,6 +442,9 @@ function renderTransportPanel(session, proj, fmtDim) {
             <span class="pack-dim">${esc(fmtPartDim(item, proj, fmtDim))}</span>
           </button>`;
       }).join('');
+
+  const customRows = state ? renderCustomBringRows(state) : '';
+  const totalBringCount = t.bringFromHome.length + customItems.length;
 
   const hasPickups = t.onSiteOrPickup.length > 0;
   const pickupBoxHtml = hasPickups ? `
@@ -452,10 +472,11 @@ function renderTransportPanel(session, proj, fmtDim) {
       <div class="transport-grid ${hasPickups ? '' : 'is-single'}">
         <div class="transport-box">
           <div class="transport-box-head">
-            <span>📦 Bring from Home (${t.bringFromHome.length})</span>
+            <span>📦 Bring from Home (${totalBringCount})</span>
             ${t.maxLengthMm > 0 ? `<span class="pill pill-sheet">Max ${esc(fmtDim(t.maxLengthMm, proj))}</span>` : ''}
           </div>
-          <div class="transport-list">${bringRows}</div>
+          <div class="transport-list">${bringRows}${customRows}</div>
+          ${renderCustomBringForm(session.id)}
         </div>
         ${pickupBoxHtml}
       </div>
@@ -465,9 +486,10 @@ function renderTransportPanel(session, proj, fmtDim) {
 function renderCombinedTransportPanel(ws, state, fmtDim) {
   const projById = new Map((state.projects || []).map((p) => [p.id, p]));
   const activeProj = projById.get(state.activeProjectId) || state.projects[0];
+  const customItems = ensureCustomBring(state);
 
-  const bringRows = ws.bringFromHome.length === 0
-    ? `<div class="transport-empty">No wood pieces from home needed for the selected projects.</div>`
+  const bringRows = ws.bringFromHome.length === 0 && customItems.length === 0
+    ? `<div class="transport-empty">No items from home yet. Add one below if needed.</div>`
     : ws.bringFromHome.map((item) => {
         const p = projById.get(item.projectId);
         const key = `${item.sessionId || 'ws'}:${item.id}`;
@@ -481,6 +503,9 @@ function renderCombinedTransportPanel(ws, state, fmtDim) {
             <span class="pack-dim">${esc(fmtPartDim(item, activeProj, fmtDim))}</span>
           </button>`;
       }).join('');
+
+  const customRows = renderCustomBringRows(state);
+  const totalBringCount = ws.bringFromHome.length + customItems.length;
 
   const hasPickups = ws.onSiteOrPickup.length > 0;
   const pickupBoxHtml = hasPickups ? `
@@ -508,10 +533,11 @@ function renderCombinedTransportPanel(ws, state, fmtDim) {
       <div class="transport-grid ${hasPickups ? '' : 'is-single'}">
         <div class="transport-box">
           <div class="transport-box-head">
-            <span>📦 Bring from Home (${ws.bringFromHome.length})</span>
+            <span>📦 Bring from Home (${totalBringCount})</span>
             ${ws.maxLengthMm > 0 ? `<span class="pill pill-sheet">Max ${esc(fmtDim(ws.maxLengthMm, activeProj))}</span>` : ''}
           </div>
-          <div class="transport-list">${bringRows}</div>
+          <div class="transport-list">${bringRows}${customRows}</div>
+          ${renderCustomBringForm('combined')}
         </div>
         ${pickupBoxHtml}
       </div>
@@ -580,7 +606,7 @@ function renderCombinedView(activeProj, state, profile, fmtDim) {
       <div class="kpi-card">
         <div class="kpi-label">Ready at Workshop</div>
         <div class="kpi-value">${totalWs}</div>
-        <div class="kpi-sub">${combined.summary.nextVisitLoadCount} item${combined.summary.nextVisitLoadCount === 1 ? '' : 's'} to pack</div>
+        <div class="kpi-sub">${combined.summary.nextVisitLoadCount + ensureCustomBring(state).length} item${combined.summary.nextVisitLoadCount + ensureCustomBring(state).length === 1 ? '' : 's'} to pack</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">Ready at Home</div>
@@ -699,10 +725,6 @@ function renderCombinedView(activeProj, state, profile, fmtDim) {
     <section class="card session-card is-blocked">
       <div class="card-header">
         <h2 class="card-title">🚧 Blocked Across Projects (${rootBlocked.length || combined.blockedSteps.length}${depBlocked.length > 0 ? ` · ${depBlocked.length} waiting` : ''})</h2>
-        <div style="display:flex; flex-wrap:wrap; gap:6px;" class="no-print">
-          ${!profile.home.trim_router ? `<button type="button" class="btn btn-sm" id="btn-whatif-trim">Try with Home Trim Router</button>` : ''}
-          ${!profile.workshop.router ? `<button type="button" class="btn btn-sm" id="btn-whatif-cert">Mark Router Certified</button>` : ''}
-        </div>
       </div>
       <div class="card-body" style="padding:10px 14px 12px;">
         ${displayBlocked.map((st) => {
@@ -722,7 +744,6 @@ function renderCombinedView(activeProj, state, profile, fmtDim) {
                     <div class="step-details">
                       <div class="planner-chip-row"><span class="pill pill-warn">Tool Gate</span></div>
                       <div class="planner-warn" style="margin-top:4px;">${esc(st.blockReason)}</div>
-                      ${st.routerFallbackNote ? `<div class="planner-fallback">💡 ${esc(st.routerFallbackNote)}</div>` : ''}
                       ${downstream.length > 0 ? `<div class="blocked-deps-summary"><strong>Holding back ${downstream.length} step${downstream.length === 1 ? '' : 's'}:</strong> ${esc(downstream.map((d) => d.title).join(' → '))}</div>` : ''}
                     </div>` : ''}
                 </div>
@@ -789,7 +810,7 @@ function renderCombinedView(activeProj, state, profile, fmtDim) {
   `;
 }
 
-function renderSingleProjectView(proj, profile, fmtDim) {
+function renderSingleProjectView(proj, profile, fmtDim, state) {
   const plan = proj.buildPlan ? normalizeBuildPlan(proj.buildPlan, proj) : null;
   const hasSteps = Boolean(plan && plan.steps.length > 0);
   const schedule = computeBuildSchedule(proj, profile, { startLocation });
@@ -848,10 +869,6 @@ function renderSingleProjectView(proj, profile, fmtDim) {
     <section class="card session-card is-blocked">
       <div class="card-header">
         <h2 class="card-title">🚧 Blocked Steps (${schedule.blockedSteps.length})</h2>
-        <div style="display:flex; flex-wrap:wrap; gap:6px;" class="no-print">
-          ${!profile.home.trim_router ? `<button type="button" class="btn btn-sm" id="btn-whatif-trim">Try with Home Trim Router</button>` : ''}
-          ${!profile.workshop.router ? `<button type="button" class="btn btn-sm" id="btn-whatif-cert">Mark Router Certified</button>` : ''}
-        </div>
       </div>
       <div class="shop-cut-list">
         ${schedule.blockedSteps.map((st) => `
@@ -862,7 +879,6 @@ function renderSingleProjectView(proj, profile, fmtDim) {
                 <span class="pill ${st.blockKind === 'blocked_tool' ? 'pill-warn' : 'pill-muted'}">${st.blockKind === 'blocked_tool' ? 'Tool Gate' : 'Waiting on Prereq'}</span>
               </div>
               <div class="planner-warn" style="margin-top:4px;">${esc(st.blockReason)}</div>
-              ${st.routerFallbackNote ? `<div class="planner-fallback">💡 ${esc(st.routerFallbackNote)}</div>` : ''}
               ${renderPartSwatches(st.partIds, partById)}
             </div>
             <div class="planner-step-actions no-print">
@@ -888,7 +904,7 @@ function renderSingleProjectView(proj, profile, fmtDim) {
                 ? `<span style="font-size:12.5px; color:var(--ink-soft); font-weight:600;">Max piece: ${esc(fmtDim(sess.transport.maxLengthMm, proj))}</span>`
                 : ''}
             </div>
-            ${isWs ? renderTransportPanel(sess, proj, fmtDim) : ''}
+            ${isWs ? renderTransportPanel(sess, proj, fmtDim, state) : ''}
             <div class="shop-cut-list">
               ${sess.steps.map((st) => renderStepRow(st, {
                 proj,
@@ -992,12 +1008,6 @@ export function renderPlannerView(proj, state, ctx) {
         <button type="button" class="chip ${plannerFilter === 'single' ? 'is-active' : ''}" data-planner-filter="single">📐 This Project</button>
       </div>
       <div class="tool-seg-group" role="group" aria-label="Tool Toggles">
-        <button type="button" class="chip ${profile.home.trim_router ? 'is-active' : ''}" id="btn-toggle-trim-router" title="Turn on if you have a trim router at home">
-          🌀 Home Trim Router: ${profile.home.trim_router ? 'ON' : 'OFF'}
-        </button>
-        <button type="button" class="chip ${profile.workshop.router ? 'is-active' : ''}" id="btn-toggle-ws-router" title="Toggle once you are certified on the workshop router">
-          🔁 WS Router Cert: ${profile.workshop.router ? 'ON' : 'OFF'}
-        </button>
         <button type="button" class="chip ${profile.rules.overnightGlueAllowed ? 'is-active' : ''}" id="btn-toggle-overnight">
           🌙 Overnight Glue: ${profile.rules.overnightGlueAllowed ? 'ON' : 'OFF'}
         </button>
@@ -1010,7 +1020,7 @@ export function renderPlannerView(proj, state, ctx) {
     </div>`;
 
   const bodyHtml = plannerFilter === 'single'
-    ? renderSingleProjectView(proj, profile, fmtDim)
+    ? renderSingleProjectView(proj, profile, fmtDim, state)
     : renderCombinedView(proj, state, profile, fmtDim);
 
   return `${headerHtml}${toolbarHtml}${bodyHtml}`;
@@ -1033,7 +1043,6 @@ function openStepModal(existing, proj, ctx) {
     overnightCure: false,
     createsAssembly: '',
     notes: '',
-    routerFallbackNote: '',
     done: false,
   };
 
@@ -1124,11 +1133,6 @@ function openStepModal(existing, proj, ctx) {
           <label for="st-notes">Shop Notes</label>
           <textarea class="input" id="st-notes" rows="2" placeholder="Blade tilt, fence setup, bit size, clamp sequence...">${esc(initial.notes || '')}</textarea>
         </div>
-
-        <div class="field">
-          <label for="st-fallback">Router / Alternative Fallback Note (optional)</label>
-          <input class="input" id="st-fallback" value="${esc(initial.routerFallbackNote || '')}" placeholder="e.g. Wait for trim router or complete workshop cert" />
-        </div>
       </div>
       <div class="modal-foot">
         <button type="button" class="btn" id="modal-cancel">Cancel</button>
@@ -1170,7 +1174,6 @@ function openStepModal(existing, proj, ctx) {
       overnightCure: document.getElementById('st-overnight').checked,
       createsAssembly: document.getElementById('st-creates').value.trim(),
       notes: document.getElementById('st-notes').value.trim(),
-      routerFallbackNote: document.getElementById('st-fallback').value.trim(),
       done: initial.done,
     };
 
@@ -1369,23 +1372,7 @@ export function bindPlannerEvents(mainEl, proj, state, ctx) {
     showToast('Cleared completed shared bullets');
   });
 
-  // Tool toggles
-  const toggleTrimRouter = () => {
-    state.toolProfile.home.trim_router = !state.toolProfile.home.trim_router;
-    persistAndRender();
-    showToast(`Home Trim Router: ${state.toolProfile.home.trim_router ? 'ON' : 'OFF'}`);
-  };
-  document.getElementById('btn-toggle-trim-router')?.addEventListener('click', toggleTrimRouter);
-  document.getElementById('btn-whatif-trim')?.addEventListener('click', toggleTrimRouter);
-
-  const toggleWsRouter = () => {
-    state.toolProfile.workshop.router = !state.toolProfile.workshop.router;
-    persistAndRender();
-    showToast(`Workshop Router Certification: ${state.toolProfile.workshop.router ? 'ON' : 'OFF'}`);
-  };
-  document.getElementById('btn-toggle-ws-router')?.addEventListener('click', toggleWsRouter);
-  document.getElementById('btn-whatif-cert')?.addEventListener('click', toggleWsRouter);
-
+  // Schedule rules toggles
   document.getElementById('btn-toggle-overnight')?.addEventListener('click', () => {
     state.toolProfile.rules.overnightGlueAllowed = !state.toolProfile.rules.overnightGlueAllowed;
     persistAndRender();
@@ -1464,7 +1451,6 @@ export function bindPlannerEvents(mainEl, proj, state, ctx) {
           overnightCure: false,
           createsAssembly: '',
           notes: '',
-          routerFallbackNote: '',
           done: false,
           userAdded: true,
         });
@@ -1508,24 +1494,78 @@ export function bindPlannerEvents(mainEl, proj, state, ctx) {
     persistAndRender();
   });
 
-  // Start inline edit on step
-  mainEl.querySelectorAll('[data-inline-edit-step]').forEach((btn) => {
+  // Open modal to edit shared bullet (text + location)
+  mainEl.querySelectorAll('[data-edit-bullet]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const targetProj = findProj(btn.dataset.projId);
-      const st = targetProj?.buildPlan?.steps?.find((s) => s.id === btn.dataset.inlineEditStep);
-      if (!st) return;
-      inlineEdit = { kind: 'step', projectId: targetProj.id, id: st.id, text: st.title, loc: st.locationPref || 'auto' };
+      const b = state.tripBullets.find((x) => x.id === btn.dataset.editBullet);
+      if (!b) return;
+      ctx.openModal(`
+        <div class="modal-head">
+          <h2>Edit Shared Bullet</h2>
+          <button type="button" class="btn btn-icon" id="modal-close">✕</button>
+        </div>
+        <form id="bullet-edit-form">
+          <div class="modal-body">
+            <div class="field">
+              <label for="blt-text">Bullet Text</label>
+              <input class="input" id="blt-text" required value="${esc(b.text)}" />
+            </div>
+            <div class="field">
+              <label for="blt-loc">Location</label>
+              <select class="select" id="blt-loc">
+                <option value="home" ${b.location !== 'workshop' ? 'selected' : ''}>🏠 Home</option>
+                <option value="workshop" ${b.location === 'workshop' ? 'selected' : ''}>🏭 Public Workshop</option>
+              </select>
+            </div>
+          </div>
+          <div class="modal-foot">
+            <button type="button" class="btn" id="modal-cancel">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save</button>
+          </div>
+        </form>
+      `);
+      document.getElementById('modal-close').onclick = ctx.closeModal;
+      document.getElementById('modal-cancel').onclick = ctx.closeModal;
+      document.getElementById('bullet-edit-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const text = document.getElementById('blt-text').value.trim();
+        if (!text) return;
+        b.text = text;
+        b.location = document.getElementById('blt-loc').value === 'workshop' ? 'workshop' : 'home';
+        ctx.closeModal();
+        persistAndRender();
+        showToast('Bullet updated');
+      });
+    });
+  });
+
+  // Custom Bring from Home add / toggle / delete
+  mainEl.querySelectorAll('[data-custom-bring-form]').forEach((form) => {
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const inp = form.querySelector('[data-custom-bring-input]');
+      const text = inp?.value.trim();
+      if (!text) return;
+      ensureCustomBring(state).push({ id: uid('cb'), text, packed: false });
+      persistAndRender();
+      showToast('Added to Bring from Home');
+    });
+  });
+
+  mainEl.querySelectorAll('[data-toggle-custom-bring]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const it = ensureCustomBring(state).find((x) => x.id === btn.dataset.toggleCustomBring);
+      if (!it) return;
+      it.packed = !it.packed;
       persistAndRender();
     });
   });
 
-  // Start inline edit on shared bullet
-  mainEl.querySelectorAll('[data-inline-edit-bullet]').forEach((btn) => {
+  mainEl.querySelectorAll('[data-del-custom-bring]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const b = state.tripBullets.find((x) => x.id === btn.dataset.inlineEditBullet);
-      if (!b) return;
-      inlineEdit = { kind: 'bullet', projectId: null, id: b.id, text: b.text, loc: b.location || 'home' };
+      state.customBringItems = ensureCustomBring(state).filter((x) => x.id !== btn.dataset.delCustomBring);
       persistAndRender();
+      showToast('Removed');
     });
   });
 
@@ -1559,40 +1599,6 @@ export function bindPlannerEvents(mainEl, proj, state, ctx) {
       const key = btn.dataset.togglePack;
       if (targetProj.buildPlan.packedItems[key]) delete targetProj.buildPlan.packedItems[key];
       else targetProj.buildPlan.packedItems[key] = true;
-      persistAndRender();
-    });
-  });
-
-  // Toggle shared carry item packing checkbox
-  mainEl.querySelectorAll('[data-toggle-shared-pack]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.tripPackedCarry = state.tripPackedCarry || {};
-      const key = btn.dataset.toggleSharedPack;
-      if (state.tripPackedCarry[key]) delete state.tripPackedCarry[key];
-      else state.tripPackedCarry[key] = true;
-      persistAndRender();
-    });
-  });
-
-  // Cycle location preference for step
-  mainEl.querySelectorAll('[data-cycle-loc]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const targetProj = findProj(btn.dataset.projId);
-      const step = targetProj?.buildPlan?.steps?.find((s) => s.id === btn.dataset.cycleLoc);
-      if (!step) return;
-      const order = ['auto', 'home', 'workshop'];
-      const cur = order.includes(step.locationPref) ? step.locationPref : 'auto';
-      step.locationPref = order[(order.indexOf(cur) + 1) % order.length];
-      persistAndRender();
-    });
-  });
-
-  // Cycle location for shared bullet
-  mainEl.querySelectorAll('[data-cycle-bullet-loc]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const b = state.tripBullets.find((x) => x.id === btn.dataset.cycleBulletLoc);
-      if (!b) return;
-      b.location = b.location === 'workshop' ? 'home' : 'workshop';
       persistAndRender();
     });
   });

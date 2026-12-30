@@ -484,7 +484,6 @@ export function createSampleProject() {
           overnightCure: false,
           createsAssembly: '',
           notes: 'Assumes initial cuts from Shop Mode are complete. Pair matching grain, orient best faces outward, and label inside/rear edges before cutting joinery.',
-          routerFallbackNote: '',
           done: false,
         },
         {
@@ -499,7 +498,6 @@ export function createSampleProject() {
           overnightCure: false,
           createsAssembly: '',
           notes: 'Cut 1/4" rear rabbet on side/top/bottom panels and rip the 2×4 French cleat at a 45° bevel on the table saw.',
-          routerFallbackNote: '',
           done: false,
         },
         {
@@ -514,7 +512,6 @@ export function createSampleProject() {
           overnightCure: false,
           createsAssembly: '',
           notes: 'Iron on and flush-trim edge banding on front edges of carcass panels and adjustable shelves.',
-          routerFallbackNote: '',
           done: false,
         },
         {
@@ -529,7 +526,6 @@ export function createSampleProject() {
           overnightCure: false,
           createsAssembly: '',
           notes: 'Sand inside carcass faces, shelves, and face frame flat before assembly with orbital sander + vacuum.',
-          routerFallbackNote: '',
           done: false,
         },
         {
@@ -544,7 +540,6 @@ export function createSampleProject() {
           overnightCure: false,
           createsAssembly: '',
           notes: 'Dry-fit square with clamps, check diagonals, and pre-drill clearance + pilot holes and countersinks (no brad nails).',
-          routerFallbackNote: '',
           done: false,
         },
         {
@@ -559,7 +554,6 @@ export function createSampleProject() {
           overnightCure: true,
           createsAssembly: 'Bookcase Carcass',
           notes: 'Glue sides, top, bottom, and toe kick. Check diagonals immediately, wipe squeeze-out, and cure overnight.',
-          routerFallbackNote: '',
           done: false,
         },
         {
@@ -574,7 +568,6 @@ export function createSampleProject() {
           overnightCure: false,
           createsAssembly: '',
           notes: 'Assemble face frame flush with front of carcass using glue + screws; fasten 1/4" back panel into rear rabbet.',
-          routerFallbackNote: '',
           done: false,
         },
         {
@@ -589,7 +582,6 @@ export function createSampleProject() {
           overnightCure: false,
           createsAssembly: '',
           notes: 'Vacuum dust thoroughly and finish carcass, face frame, and removable shelves before mounting hardware.',
-          routerFallbackNote: '',
           done: false,
         },
         {
@@ -604,7 +596,6 @@ export function createSampleProject() {
           overnightCure: false,
           createsAssembly: '',
           notes: 'Mount wall French cleat into studs, hang cabinet, and drop in adjustable shelves.',
-          routerFallbackNote: '',
           done: false,
         },
       ],
@@ -671,6 +662,7 @@ export function loadState() {
           toolProfile: normalizeToolProfile(parsed.toolProfile),
           tripBullets: Array.isArray(parsed.tripBullets) ? parsed.tripBullets : [],
           shoppingItems: Array.isArray(parsed.shoppingItems) ? parsed.shoppingItems : [],
+          customBringItems: Array.isArray(parsed.customBringItems) ? parsed.customBringItems : [],
           plannerActiveProjectIds: Array.isArray(parsed.plannerActiveProjectIds) ? parsed.plannerActiveProjectIds : null,
           projects: parsed.projects,
         };
@@ -687,6 +679,7 @@ export function loadState() {
     toolProfile: createDefaultToolProfile(),
     tripBullets: [],
     shoppingItems: [],
+    customBringItems: [],
     plannerActiveProjectIds: null,
     projects: [sample],
   };

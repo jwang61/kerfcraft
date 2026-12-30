@@ -376,7 +376,6 @@
           "overnightCure": false,
           "createsAssembly": "",
           "notes": "Plane 1/32\"–1/16\" off the underside of both 13-15/16\" Top Lids (to 31/32\"–15/16\" thick) while keeping Legs & 6\" Center Brace at 1\". Since SOSS #100 hinges reference 3/32\" down from the top face, the lids close dead flush at 28\" while floating clear of any Birch trough high spots.",
-          "routerFallbackNote": "",
           "done": false
         },
         {
@@ -399,7 +398,6 @@
           "overnightCure": false,
           "createsAssembly": "",
           "notes": "Verify your actual wall baseboard height/thickness first, then bandsaw the 4-1/2\" H × 3/4\" D rear-bottom notch on both 28\" Cherry legs (clears Lower Brace by 1-1/8\").",
-          "routerFallbackNote": "",
           "done": false
         },
         {
@@ -426,7 +424,6 @@
           "overnightCure": false,
           "createsAssembly": "",
           "notes": "Clamp each 13-15/16\" lid tightly against a 1\" scrap backer block on the drill press and bore a 1-1/4\" or 1-1/2\" Forstner bit centered on the outer end seam (2\" from front/back) to 3/8\" depth. Flip and bore 1/2\" × 1/8\" strike washer pockets 1/2\" from the outer end (leaves 7/16\"–1/2\" solid wood between scoop and washer).",
-          "routerFallbackNote": "",
           "done": false
         },
         {
@@ -449,7 +446,6 @@
           "overnightCure": false,
           "createsAssembly": "",
           "notes": "Plunge-rout a 2-1/2\" × 7/8\" stadium cord slot centered 26-1/2\" from the left trough end and 1-5/8\" from the Wall edge (widen to 1-1/4\" if passing bulky plugs).",
-          "routerFallbackNote": "Without a router: drill two 7/8\" Forstner holes 1-5/8\" apart on the drill press and connect the tangents with a pull saw or jigsaw.",
           "done": false
         },
         {
@@ -478,7 +474,6 @@
           "overnightCure": false,
           "createsAssembly": "",
           "notes": "CRITICAL: Reference top edge of 3/8\" mortise exactly 3/32\" (0.094\") below top show face (SOSS Drawing #3940-C max setback) at 1\" & 3\" from Wall edge. Cut in two steps: (A) 1\" L × 3/8\" W × 3/32\" D shallow flange recess, then (B) 5/8\" L × 3/8\" W × 15/32\" D inner barrel pocket. Square flange corners lightly with a 3/8\" chisel. Test on 1\" scrap first!",
-          "routerFallbackNote": "Without a router: bore overlapping 3/8\" brad-point/Forstner holes on the drill press (stopped at 3/32\" for flange, 15/32\" for inner 5/8\" barrel) and pare cleanly to layout lines with a sharp 3/8\" chisel.",
           "done": false
         },
         {
@@ -506,7 +501,6 @@
           "overnightCure": false,
           "createsAssembly": "",
           "notes": "Run a 1/8\" roundover along outer leg edges and front/back long edges of lids & Center Brace. Do NOT roundover the two SOSS hinge-seam top edges (hand-ease 1/32\" max so you stay clear of the 3/32\" setback), and defer the outer scoop ends until after Step 9 dry-fit trimming.",
-          "routerFallbackNote": "Without a router: ease outer edges evenly using a block plane or 120-grit sanding block.",
           "done": false
         },
         {
@@ -537,7 +531,6 @@
           "overnightCure": false,
           "createsAssembly": "",
           "notes": "Pre-drill 16× 9/64\" clr holes in Drawer Bottom + 8× 9/64\" clr holes through Drawer Sides into inset Dividers (at 15-1/4\" & 18-3/4\", explicitly 1-1/4\" from top & bottom to clear bottom screws) and 3/32\" pilots in mating Birch edges. Bore 1/4\" × 13/16\" blind dowel holes (1/16\" glue pocket) in all Birch ends and top edges of both Dividers. Bore 1/2\" × 1/8\" magnet pockets in 1\" Outer Ledgers, epoxy magnets & lid strike washers flush, and bore 2× 1/4\" × 3/8\" dowel holes in each ledger back.",
-          "routerFallbackNote": "",
           "done": false
         },
         {
@@ -568,7 +561,6 @@
           "overnightCure": false,
           "createsAssembly": "Birch Trough Sub-Assembly",
           "notes": "Sand inside Birch faces to 180 grit and pre-finish before glue-up. Glue & screw Drawer Sides to Drawer Bottom and inset Dividers at 15\" from trough ends (15-1/4\" & 18-3/4\" CL, 3-1/2\" C-to-C) with pre-drilled 1/4\" dowel holes facing UP. Check diagonals for square. Zero brad nails.",
-          "routerFallbackNote": "",
           "done": false
         },
         {
@@ -598,7 +590,6 @@
           "overnightCure": false,
           "createsAssembly": "Main Table Carcass (Center Brace OFF)",
           "notes": "LEAVE 6\" CENTER BRACE OFF! Use 1/4\" center points to transfer trough & lower brace dowels onto Cherry leg insides (trough top at 27\", lower brace at 5-5/8\"), bore 1/2\" deep blind holes, pre-size Birch ends with glue, and glue/clamp with 16× 1-1/4\" dowels. Transfer & bore 11/16\" deep leg holes for both 1\" Outer Ledgers (26-1/4\"–27\", or 1/32\"–1/16\" proud if no silicone pads) and glue with 4× 1\" dowels.",
-          "routerFallbackNote": "",
           "done": false
         },
         {
@@ -628,7 +619,6 @@
           "overnightCure": false,
           "createsAssembly": "Completed Couch Side Table",
           "notes": "Screw SOSS #100 hinges into 6\" Center Brace & both lids (5/64\" pilots), dry-fit entire top on carcass, test 0°–95°+ swing & magnetic catches, and trim outer lid ends for 1/16\" reveals (then ease outer edges). Mark Center Brace with tape, unscrew lids, transfer 4× divider dowels to Center Brace underside (tape SOSS leaves clear), bore 1/2\" deep holes (3/8\" clear of SOSS screws), and glue/clamp Center Brace down. Sand 120→180→220, finish Cherry equally on BOTH top & bottom lid faces so they stay flat, and re-attach lids.",
-          "routerFallbackNote": "",
           "done": false
         }
       ]

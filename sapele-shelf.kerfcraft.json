@@ -165,7 +165,6 @@
           "overnightCure": false,
           "createsAssembly": "15\" × 25\" Sapele Shelf Panel",
           "notes": "Joint the two 25\" mating edges dead square (zero daylight in dry clamp; note jointing pre-ripped 7.5\" stock removes ~1/16\"–1/8\", yielding ~14-7/8\" depth). Alternate growth rings (smile/frown) to minimize cupping. Glue both edges, align faces flush with cauls, clamp 2–4 hours, and scrape squeeze-out once rubbery (~45 min).",
-          "routerFallbackNote": "",
           "done": false
         },
         {
@@ -190,7 +189,6 @@
           "overnightCure": false,
           "createsAssembly": "",
           "notes": "Mark R 1\" on the two front corners by tracing the 2\" underside barrel of the grommet (or a 2\" hole saw — NOT the wider ~2-3/8\" top bezel). Rough-cut 1/16\" outside the line on the bandsaw or jigsaw, then sand cleanly to the line keeping the edge 90° square.",
-          "routerFallbackNote": "",
           "done": false
         },
         {
@@ -215,7 +213,6 @@
           "overnightCure": false,
           "createsAssembly": "",
           "notes": "Run a 1/8\" roundover bit along the front and both side edges (top and bottom faces). Leave the back wall-facing edge square (lightly ease with 220-grit sandpaper) so it meets the drywall with zero shadow gap.",
-          "routerFallbackNote": "Without a router: ease front and side edges evenly with a block plane or 120-grit sanding block.",
           "done": false
         },
         {
@@ -240,7 +237,6 @@
           "overnightCure": false,
           "createsAssembly": "",
           "notes": "Mark center at 12-1/2\" from either end and 2-1/4\" from the back edge (leaves 1-1/4\" solid wood behind hole and 8-3/8\" clear to each bracket). Clamp a scrap backer underneath, drill halfway from the top, then finish from the underside using the pilot hole to prevent tearout. Test-fit the grommet.",
-          "routerFallbackNote": "",
           "done": false
         },
         {
@@ -268,7 +264,6 @@
           "overnightCure": false,
           "createsAssembly": "Finished Sapele Shelf",
           "notes": "Sand 120 → 150 → 180 (stop at 180 for hardwax oil, 220 for poly). Apply finish to BOTH top and bottom faces and all edges so moisture exchange stays balanced and the 5/8\" solid panel stays dead flat. Snap in the 2\" cable grommet once dry.",
-          "routerFallbackNote": "",
           "done": false
         },
         {
@@ -291,7 +286,6 @@
           "overnightCure": false,
           "createsAssembly": "Mounted 20\" OC Wall Brackets",
           "notes": "Locate two metal studs 20\" OC and level a horizontal line for bracket tops. Mark the 4 vertical wall-arm holes and drill 1/2\" holes through 1/2\" drywall and the metal stud front flange (light pressure so thin steel doesn't deflect). Insert each Snaptoggle vertically, pull straps until the steel bar locks flat behind the stud flange, slide cap flush, snap off straps, and bolt both 12\" brackets level (swap to 2\" bolts if shallow 1-5/8\" studs).",
-          "routerFallbackNote": "",
           "done": false
         },
         {
@@ -319,7 +313,6 @@
           "overnightCure": false,
           "createsAssembly": "Completed 15\" × 25\" Sapele Wall Shelf",
           "notes": "Center shelf on brackets (2-1/2\" overhang left/right, 3\" front overhang, back tight to wall). Mark 6 underside screw holes (2 in back board, 1 in front board per bracket). Drill 7/64\" pilot holes stopped strictly at 3/8\" depth (tape flag!). Hand-drive 6× #8 × 1/2\" pan-head screws (1/4\" show-face margin; keep rear screw fixed and oval/washer-snug middle & front holes for seasonal wood movement). Rated safe load (4:1 SF): 95 lb uniform / 65 lb front-loaded.",
-          "routerFallbackNote": "",
           "done": false
         }
       ]
