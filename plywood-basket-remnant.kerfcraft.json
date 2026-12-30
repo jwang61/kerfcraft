@@ -1,0 +1,119 @@
+{
+  "format": "kerfcraft-project",
+  "version": 1,
+  "exportedAt": "2026-12-28T00:34:00.000Z",
+  "project": {
+    "id": "proj_plybasket_remnant01",
+    "name": "Remnant Plywood Basket — 1/2\" Ply (22\" × 16\" × 13\")",
+    "notes": "Optimized open-top basket for a 29 1/2\" × 48\" (4') remnant of 1/2\" plywood. Outer size: 22\" W × 16\" D × 13\" H (interior: 21\" × 15\" × 12 1/2\", 3,938 in³). Achieves 90.2% sheet utilization in two simple rip strips: Strip 1 (15\" wide) yields Bottom (21\" × 15\") + Left & Right Sides (13\" × 15\" each); Strip 2 (13\" wide) yields Front & Back (22\" × 13\" each). Leaves 3/4\" length margin and 1 3/8\" width margin for clean square-up cuts. Inset bottom sits flush inside all 4 walls for shear strength and hidden plies.",
+    "createdAt": "2026-12-28T00:34:00.000Z",
+    "updatedAt": "2026-12-28T00:34:00.000Z",
+    "settings": {
+      "unit": "in-frac",
+      "fractionPrecision": 16,
+      "kerf": 3.175,
+      "sheetTrim": 3.175,
+      "lumberEndTrim": 12.7,
+      "edgeBandingOveragePct": 10,
+      "edgeBandingCostPerFoot": 0.35
+    },
+    "stocks": [
+      {
+        "id": "stk_ply12_remnant",
+        "type": "sheet",
+        "name": "1/2\" Plywood Remnant (29 1/2\" × 48\")",
+        "length": 1219.2,
+        "width": 749.3,
+        "thickness": 12.7,
+        "cost": 0
+      }
+    ],
+    "parts": [
+      {
+        "id": "pt_basket_fb",
+        "name": "Front / Back Panel",
+        "stockId": "stk_ply12_remnant",
+        "length": 558.8,
+        "width": 330.2,
+        "qty": 2,
+        "grainLocked": true,
+        "edgeBanding": {
+          "top": false,
+          "bottom": false,
+          "left": false,
+          "right": false
+        },
+        "notes": "22\" × 13\" (cut from 13\" rip strip). Wraps over Left/Right sides and Bottom.",
+        "colorIndex": 0
+      },
+      {
+        "id": "pt_basket_lr",
+        "name": "Left / Right Side Panel",
+        "stockId": "stk_ply12_remnant",
+        "length": 381,
+        "width": 330.2,
+        "qty": 2,
+        "grainLocked": false,
+        "edgeBanding": {
+          "top": false,
+          "bottom": false,
+          "left": false,
+          "right": false
+        },
+        "notes": "15\" × 13\" (cut rotated from 15\" rip strip; fits between Front & Back for 16\" depth). Optional: centered 4 1/2\" × 1 1/2\" handle slot 1 1/2\" down from top.",
+        "colorIndex": 1
+      },
+      {
+        "id": "pt_basket_bottom",
+        "name": "Bottom Panel (Inset)",
+        "stockId": "stk_ply12_remnant",
+        "length": 533.4,
+        "width": 381,
+        "qty": 1,
+        "grainLocked": true,
+        "edgeBanding": {
+          "top": false,
+          "bottom": false,
+          "left": false,
+          "right": false
+        },
+        "notes": "21\" × 15\" (cut from 15\" rip strip). Sits flush inside all 4 walls.",
+        "colorIndex": 2
+      }
+    ],
+    "assembly3d": {
+      "pt_basket_fb__1": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "orient": "L_X_W_Y"
+      },
+      "pt_basket_fb__2": {
+        "x": 0,
+        "y": 0,
+        "z": 393.7,
+        "orient": "L_X_W_Y"
+      },
+      "pt_basket_lr__1": {
+        "x": 0,
+        "y": 0,
+        "z": 12.7,
+        "orient": "L_Z_W_Y"
+      },
+      "pt_basket_lr__2": {
+        "x": 546.1,
+        "y": 0,
+        "z": 12.7,
+        "orient": "L_Z_W_Y"
+      },
+      "pt_basket_bottom__1": {
+        "x": 12.7,
+        "y": 0,
+        "z": 12.7,
+        "orient": "L_X_W_Z"
+      }
+    },
+    "rulers3d": [],
+    "completedCuts": {}
+  }
+}

@@ -1,0 +1,119 @@
+{
+  "format": "kerfcraft-project",
+  "version": 1,
+  "exportedAt": "2026-12-28T00:52:00.000Z",
+  "project": {
+    "id": "proj_plybasket_remnant_grain02",
+    "name": "Remnant Plywood Basket — Grain-Aligned (23 1/2\" × 13 1/2\" × 14 1/2\")",
+    "notes": "Option 2 grain-aligned open-top basket optimized for a 29 1/2\" × 48\" (4') remnant of 1/2\" plywood. Outer size: 23 1/2\" W × 13 1/2\" D × 14 1/2\" H (interior: 22 1/2\" × 12 1/2\" × 14\", 3,938 in³). Uses 93.6% of the remnant with continuous horizontal grain on all 4 walls and the bottom (all 5 parts grain-locked). Cut as two equal 14 1/2\" rip strips along the 48\" length: Strip 1 yields Front & Back (23 1/2\" × 14 1/2\" each); Strip 2 yields Left & Right Sides (12 1/2\" × 14 1/2\" each) + Bottom (22 1/2\" × 12 1/2\", trimmed 2\" narrower). Uses sheetTrim = 0\" (assumes clean straight remnant edges; leaves 1/4\" spare on length and 3/8\" spare on width).",
+    "createdAt": "2026-12-28T00:52:00.000Z",
+    "updatedAt": "2026-12-28T00:52:00.000Z",
+    "settings": {
+      "unit": "in-frac",
+      "fractionPrecision": 16,
+      "kerf": 3.175,
+      "sheetTrim": 0,
+      "lumberEndTrim": 12.7,
+      "edgeBandingOveragePct": 10,
+      "edgeBandingCostPerFoot": 0.35
+    },
+    "stocks": [
+      {
+        "id": "stk_ply12_remnant",
+        "type": "sheet",
+        "name": "1/2\" Plywood Remnant (29 1/2\" × 48\")",
+        "length": 1219.2,
+        "width": 749.3,
+        "thickness": 12.7,
+        "cost": 0
+      }
+    ],
+    "parts": [
+      {
+        "id": "pt_basket_fb",
+        "name": "Front / Back Panel",
+        "stockId": "stk_ply12_remnant",
+        "length": 596.9,
+        "width": 368.3,
+        "qty": 2,
+        "grainLocked": true,
+        "edgeBanding": {
+          "top": false,
+          "bottom": false,
+          "left": false,
+          "right": false
+        },
+        "notes": "23 1/2\" × 14 1/2\" (Strip 1: 14 1/2\" rip). Horizontal grain wraps over Left/Right sides and Bottom.",
+        "colorIndex": 0
+      },
+      {
+        "id": "pt_basket_lr",
+        "name": "Left / Right Side Panel",
+        "stockId": "stk_ply12_remnant",
+        "length": 317.5,
+        "width": 368.3,
+        "qty": 2,
+        "grainLocked": true,
+        "edgeBanding": {
+          "top": false,
+          "bottom": false,
+          "left": false,
+          "right": false
+        },
+        "notes": "12 1/2\" × 14 1/2\" (Strip 2: 14 1/2\" rip). Matching horizontal grain; fits between Front & Back for 13 1/2\" outer depth. Optional: centered 4 1/2\" × 1 1/2\" handle slot 1 1/2\" down from top.",
+        "colorIndex": 1
+      },
+      {
+        "id": "pt_basket_bottom",
+        "name": "Bottom Panel (Inset)",
+        "stockId": "stk_ply12_remnant",
+        "length": 571.5,
+        "width": 317.5,
+        "qty": 1,
+        "grainLocked": true,
+        "edgeBanding": {
+          "top": false,
+          "bottom": false,
+          "left": false,
+          "right": false
+        },
+        "notes": "22 1/2\" × 12 1/2\" (end of Strip 2, ripped down from 14 1/2\" to 12 1/2\"). Sits flush inside all 4 walls.",
+        "colorIndex": 2
+      }
+    ],
+    "assembly3d": {
+      "pt_basket_fb__1": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "orient": "L_X_W_Y"
+      },
+      "pt_basket_fb__2": {
+        "x": 0,
+        "y": 0,
+        "z": 330.2,
+        "orient": "L_X_W_Y"
+      },
+      "pt_basket_lr__1": {
+        "x": 0,
+        "y": 0,
+        "z": 12.7,
+        "orient": "L_Z_W_Y"
+      },
+      "pt_basket_lr__2": {
+        "x": 584.2,
+        "y": 0,
+        "z": 12.7,
+        "orient": "L_Z_W_Y"
+      },
+      "pt_basket_bottom__1": {
+        "x": 12.7,
+        "y": 0,
+        "z": 12.7,
+        "orient": "L_X_W_Z"
+      }
+    },
+    "rulers3d": [],
+    "completedCuts": {}
+  }
+}

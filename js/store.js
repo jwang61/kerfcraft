@@ -405,55 +405,85 @@ export function createSampleProject() {
         [sCleat]: 'workshop',
       },
       hardware: [
-        'Wood glue (Titebond II or III)',
-        'Shelf pins (5mm or 1/4")',
-        'Pocket screws (1 1/4") for face frame',
-        'Cabinet/wall mounting screws for French cleat',
+        {
+          id: 'hw_sb_pins',
+          name: 'Shelf pins (5mm or 1/4")',
+          qty: '16× (1 pack)',
+          category: 'hardware',
+          note: 'Match pin diameter to drilled shelf-pin holes.',
+          checked: false,
+        },
+        {
+          id: 'hw_sb_pocket',
+          name: 'Fine-thread pocket screws (1 1/4")',
+          qty: '1 box (50-ct)',
+          category: 'fasteners',
+          note: 'For maple face frame joints (coarse thread for plywood carcass if used).',
+          checked: false,
+        },
+        {
+          id: 'hw_sb_eb',
+          name: 'Iron-on birch veneer edge banding (3/4" wide)',
+          qty: '1 roll (25 ft)',
+          category: 'tape',
+          note: 'Covers front edges of sides, top/bottom, and adjustable shelves.',
+          checked: false,
+        },
+        {
+          id: 'hw_sb_cleat',
+          name: 'Structural wall screws (for French cleat)',
+          qty: '1 small pack (4–6×)',
+          category: 'mounting',
+          note: 'Drive into wall studs where available; size anchors for loaded bookcase weight.',
+          checked: false,
+        },
+        {
+          id: 'hw_sb_bits',
+          name: 'Countersink + clearance & pilot drill bits',
+          qty: '1 set',
+          category: 'bits',
+          note: 'Clearance hole in outer piece, pilot hole in receiving piece so screws act as clamps.',
+          checked: false,
+        },
+        {
+          id: 'hw_sb_glue',
+          name: 'Wood glue (Titebond II or III)',
+          qty: '1 bottle (8–16 oz)',
+          category: 'consumables',
+          note: 'Wipe squeeze-out immediately with a damp rag.',
+          checked: false,
+        },
+        {
+          id: 'hw_sb_sand',
+          name: 'Sandpaper discs (120 / 180 / 220 grit)',
+          qty: '1 multi-pack',
+          category: 'consumables',
+          note: 'For orbital sander connected to vacuum before glue-up.',
+          checked: false,
+        },
+        {
+          id: 'hw_sb_finish',
+          name: 'Wood finish (wipe-on poly / hardwax oil) + rags',
+          qty: '1 can + rags',
+          category: 'consumables',
+          note: 'Finish before mounting hardware or installing shelves.',
+          checked: false,
+        },
       ],
       packedItems: {},
       steps: [
         {
-          id: 'sb_cut_ply34',
-          title: 'Table Saw Cuts — 3/4" Birch Carcass & Shelves',
-          phase: 'cutting',
-          locationPref: 'workshop',
-          requiredTools: ['table_saw'],
+          id: 'sb_prep',
+          title: 'Board Prep, Grain Orientation & Reference Marks',
+          phase: 'prep',
+          locationPref: 'home',
+          requiredTools: [],
           dependsOn: [],
-          partIds: [ptSide, ptTopBot, ptShelf, ptKick],
-          carryItems: ['Cut diagram / phone', 'Tape measure', 'Push sticks', 'Painter\'s tape'],
+          partIds: [ptSide, ptTopBot, ptShelf, ptKick, ptStile, ptRail],
+          carryItems: [],
           overnightCure: false,
           createsAssembly: '',
-          notes: 'Use the table saw (not tracksaw) for rip and crosscut breakdowns. Label every panel with painter\'s tape.',
-          routerFallbackNote: '',
-          done: false,
-        },
-        {
-          id: 'sb_cut_ply14',
-          title: 'Table Saw Cuts — 1/4" Back Panel',
-          phase: 'cutting',
-          locationPref: 'workshop',
-          requiredTools: ['table_saw'],
-          dependsOn: [],
-          partIds: [ptBack],
-          carryItems: ['Push sticks'],
-          overnightCure: false,
-          createsAssembly: '',
-          notes: 'Cut back panel square to 56 1/2" × 35" on the table saw.',
-          routerFallbackNote: '',
-          done: false,
-        },
-        {
-          id: 'sb_cut_lumber',
-          title: 'Table Saw Cuts — Face Frame, Plinth & French Cleat',
-          phase: 'cutting',
-          locationPref: 'workshop',
-          requiredTools: ['table_saw'],
-          dependsOn: [],
-          partIds: [ptStile, ptRail, ptPlinth, ptCleat],
-          carryItems: ['Pencil', 'Square'],
-          overnightCure: false,
-          createsAssembly: '',
-          notes: 'Cut stiles, rails, plinth runners, and French cleat blanks to final length.',
+          notes: 'Assumes initial cuts from Shop Mode are complete. Pair matching grain, orient best faces outward, and label inside/rear edges before cutting joinery.',
           routerFallbackNote: '',
           done: false,
         },
@@ -463,12 +493,12 @@ export function createSampleProject() {
           phase: 'joinery',
           locationPref: 'workshop',
           requiredTools: ['table_saw'],
-          dependsOn: ['sb_cut_ply34', 'sb_cut_lumber'],
+          dependsOn: ['sb_prep'],
           partIds: [ptSide, ptTopBot, ptCleat],
-          carryItems: ['Digital angle gauge', 'Test scrap piece'],
+          carryItems: ['Digital angle gauge', 'Test scrap piece', 'Painter\'s tape'],
           overnightCure: false,
           createsAssembly: '',
-          notes: 'Cut 1/4" rear rabbet on side/top/bottom panels and rip the 2×4 French cleat at a 45° bevel.',
+          notes: 'Cut 1/4" rear rabbet on side/top/bottom panels and rip the 2×4 French cleat at a 45° bevel on the table saw.',
           routerFallbackNote: '',
           done: false,
         },
@@ -493,7 +523,7 @@ export function createSampleProject() {
           phase: 'sanding',
           locationPref: 'home',
           requiredTools: ['orbital_sander'],
-          dependsOn: ['sb_edge_band', 'sb_cut_lumber'],
+          dependsOn: ['sb_edge_band'],
           partIds: [ptSide, ptTopBot, ptShelf, ptKick, ptStile, ptRail],
           carryItems: [],
           overnightCure: false,
@@ -503,23 +533,38 @@ export function createSampleProject() {
           done: false,
         },
         {
+          id: 'sb_predrill',
+          title: 'Dry-Fit Carcass & Prep Fastener Holes (Clearance + Countersink)',
+          phase: 'assembly',
+          locationPref: 'home',
+          requiredTools: ['drill', 'glue_clamps'],
+          dependsOn: ['sb_sand'],
+          partIds: [ptSide, ptTopBot, ptKick, ptPlinth, ptStile, ptRail],
+          carryItems: [],
+          overnightCure: false,
+          createsAssembly: '',
+          notes: 'Dry-fit square with clamps, check diagonals, and pre-drill clearance + pilot holes and countersinks (no brad nails).',
+          routerFallbackNote: '',
+          done: false,
+        },
+        {
           id: 'sb_glue_carcass',
           title: 'Glue & Clamp Carcass Box (Overnight Cure)',
           phase: 'glueup',
           locationPref: 'auto',
           requiredTools: ['glue_clamps'],
-          dependsOn: ['sb_sand', 'sb_cut_ply14'],
-          partIds: [ptSide, ptTopBot, ptKick, ptPlinth, ptBack],
+          dependsOn: ['sb_predrill'],
+          partIds: [ptSide, ptTopBot, ptKick, ptPlinth],
           carryItems: [],
           overnightCure: true,
           createsAssembly: 'Bookcase Carcass',
-          notes: 'Dry-fit square first, then glue sides, top, bottom, and toe kick. Check diagonals and cure overnight.',
+          notes: 'Glue sides, top, bottom, and toe kick. Check diagonals immediately, wipe squeeze-out, and cure overnight.',
           routerFallbackNote: '',
           done: false,
         },
         {
           id: 'sb_face_frame',
-          title: 'Pre-Drill & Fasten Face Frame + Back Panel',
+          title: 'Fasten Face Frame & 1/4" Back Panel',
           phase: 'assembly',
           locationPref: 'home',
           requiredTools: ['drill', 'fasteners', 'glue_clamps'],
@@ -543,13 +588,13 @@ export function createSampleProject() {
           carryItems: [],
           overnightCure: false,
           createsAssembly: '',
-          notes: 'Vacuum dust thoroughly and finish carcass, face frame, and removable shelves.',
+          notes: 'Vacuum dust thoroughly and finish carcass, face frame, and removable shelves before mounting hardware.',
           routerFallbackNote: '',
           done: false,
         },
         {
           id: 'sb_install',
-          title: 'Install French Cleat & Adjustable Shelves',
+          title: 'Mount Wall French Cleat & Set Adjustable Shelves',
           phase: 'install',
           locationPref: 'home',
           requiredTools: ['drill', 'fasteners'],
@@ -624,6 +669,8 @@ export function loadState() {
           theme: parsed.theme || 'light',
           activeProjectId: parsed.activeProjectId || parsed.projects[0].id,
           toolProfile: normalizeToolProfile(parsed.toolProfile),
+          tripBullets: Array.isArray(parsed.tripBullets) ? parsed.tripBullets : [],
+          shoppingItems: Array.isArray(parsed.shoppingItems) ? parsed.shoppingItems : [],
           projects: parsed.projects,
         };
       }
@@ -637,6 +684,8 @@ export function loadState() {
     theme: 'light',
     activeProjectId: sample.id,
     toolProfile: createDefaultToolProfile(),
+    tripBullets: [],
+    shoppingItems: [],
     projects: [sample],
   };
 }
@@ -876,10 +925,11 @@ export function parseImportedJson(text) {
 
   return incomingProjects.map((p) => ({
     id: uid('proj'),
+    sourceId: String(p.sourceId || p.id || ''),
     name: String(p.name || 'Imported Project'),
     notes: String(p.notes || ''),
     createdAt: p.createdAt || new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
+    updatedAt: p.updatedAt || new Date().toISOString(),
     settings: {
       unit: p.settings?.unit || 'in-frac',
       fractionPrecision: Number(p.settings?.fractionPrecision) || 16,
@@ -896,6 +946,135 @@ export function parseImportedJson(text) {
     completedCuts: p.completedCuts && typeof p.completedCuts === 'object' ? p.completedCuts : {},
     buildPlan: p.buildPlan && typeof p.buildPlan === 'object' ? normalizeBuildPlan(p.buildPlan, p) : null,
   }));
+}
+
+/**
+ * Find an existing local project matching an incoming project by sourceId, id, or normalized name.
+ */
+export function findMatchingProject(projects, incoming) {
+  if (!Array.isArray(projects) || !incoming) return null;
+  const incSrc = String(incoming.sourceId || incoming.id || '').trim();
+  const incName = String(incoming.name || '').trim().toLowerCase();
+
+  if (incSrc) {
+    const bySrc = projects.find(
+      (p) => (p.sourceId && p.sourceId === incSrc) || p.id === incSrc
+    );
+    if (bySrc) return bySrc;
+  }
+  if (incName) {
+    const byName = projects.find((p) => String(p.name || '').trim().toLowerCase() === incName);
+    if (byName) return byName;
+  }
+  return null;
+}
+
+/**
+ * Merge a newer incoming project into an existing local project while preserving
+ * user progress: completedCuts, step done flags, packing checks, shopping bought
+ * checkmarks, stockOrigin overrides, and user-added quick bullets/shopping items.
+ */
+export function mergeImportedProject(existing, incoming) {
+  const prevCuts = existing.completedCuts || {};
+  const nextCuts = { ...(incoming.completedCuts || {}) };
+  for (const [k, v] of Object.entries(prevCuts)) {
+    if (v) nextCuts[k] = true;
+  }
+
+  let nextBuildPlan = incoming.buildPlan
+    ? normalizeBuildPlan(structuredClone(incoming.buildPlan), incoming)
+    : null;
+  const prevBp = existing.buildPlan ? normalizeBuildPlan(existing.buildPlan, existing) : null;
+
+  if (nextBuildPlan && prevBp) {
+    // Preserve stockOrigin overrides for known stocks
+    nextBuildPlan.stockOrigin = {
+      ...nextBuildPlan.stockOrigin,
+      ...prevBp.stockOrigin,
+    };
+    // Preserve packing checks
+    nextBuildPlan.packedItems = {
+      ...nextBuildPlan.packedItems,
+      ...prevBp.packedItems,
+    };
+
+    // Preserve step completion by id or normalized title
+    const prevDoneById = new Map();
+    const prevDoneByTitle = new Map();
+    for (const s of prevBp.steps) {
+      if (s.done) {
+        prevDoneById.set(s.id, true);
+        prevDoneByTitle.set(s.title.trim().toLowerCase(), true);
+      }
+    }
+    const incomingStepIds = new Set(nextBuildPlan.steps.map((s) => s.id));
+    for (const s of nextBuildPlan.steps) {
+      if (prevDoneById.has(s.id) || prevDoneByTitle.has(s.title.trim().toLowerCase())) {
+        s.done = true;
+      }
+    }
+    // Keep user-added local quick bullets that don't exist in incoming
+    for (const s of prevBp.steps) {
+      if (s.userAdded && !incomingStepIds.has(s.id)) {
+        nextBuildPlan.steps.push(structuredClone(s));
+      }
+    }
+
+    // Preserve hardware bought/on-hand checkmarks by id or normalized name
+    const prevHwById = new Map();
+    const prevHwByName = new Map();
+    for (const h of prevBp.hardware) {
+      if (h.checked) {
+        prevHwById.set(h.id, true);
+        prevHwByName.set(h.name.trim().toLowerCase(), true);
+      }
+    }
+    const incomingHwIds = new Set(nextBuildPlan.hardware.map((h) => h.id));
+    for (const h of nextBuildPlan.hardware) {
+      if (prevHwById.has(h.id) || prevHwByName.has(h.name.trim().toLowerCase())) {
+        h.checked = true;
+      }
+    }
+    // Keep user-added local shopping items
+    for (const h of prevBp.hardware) {
+      if (h.userAdded && !incomingHwIds.has(h.id)) {
+        nextBuildPlan.hardware.push(structuredClone(h));
+      }
+    }
+  } else if (!nextBuildPlan && prevBp) {
+    // Incoming JSON has no buildPlan yet — keep the user's local build plan!
+    nextBuildPlan = structuredClone(prevBp);
+  }
+
+  return {
+    ...existing,
+    sourceId: String(incoming.sourceId || existing.sourceId || ''),
+    name: incoming.name,
+    notes: incoming.notes,
+    updatedAt: incoming.updatedAt || new Date().toISOString(),
+    settings: structuredClone(incoming.settings),
+    stocks: structuredClone(incoming.stocks),
+    parts: structuredClone(incoming.parts),
+    assembly3d: structuredClone(incoming.assembly3d),
+    rulers3d: structuredClone(incoming.rulers3d),
+    completedCuts: nextCuts,
+    buildPlan: nextBuildPlan,
+  };
+}
+
+/**
+ * Insert or merge an imported project into state.projects.
+ */
+export function upsertProjectFromImport(state, incoming, { mode = 'merge' } = {}) {
+  const existing = mode === 'merge' ? findMatchingProject(state.projects, incoming) : null;
+  if (existing) {
+    const merged = mergeImportedProject(existing, incoming);
+    const idx = state.projects.findIndex((p) => p.id === existing.id);
+    if (idx >= 0) state.projects[idx] = merged;
+    return { action: 'updated', project: merged };
+  }
+  state.projects.unshift(incoming);
+  return { action: 'added', project: incoming };
 }
 
 export function buildProjectExportPayload(project) {

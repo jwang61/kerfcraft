@@ -36,6 +36,55 @@ export const PHASES = [
 
 export const PHASE_BY_ID = new Map(PHASES.map((p) => [p.id, p]));
 
+export const SHOPPING_CATEGORIES = [
+  { id: 'hardware',    label: 'Brackets & Hardware',  icon: '🧰' },
+  { id: 'fasteners',   label: 'Fasteners & Screws',   icon: '🔩' },
+  { id: 'tape',        label: 'Tape & Cushioning',    icon: '📏' },
+  { id: 'mounting',    label: 'Wall / Mounting',      icon: '🪝' },
+  { id: 'bits',        label: 'Bits & Drill Prep',    icon: '⚙️' },
+  { id: 'consumables', label: 'Glue, Sanding & Finish', icon: '🧴' },
+];
+
+export const SHOPPING_CAT_BY_ID = new Map(SHOPPING_CATEGORIES.map((c) => [c.id, c]));
+
+export function inferHardwareCategory(name = '') {
+  const s = String(name);
+  if (/glazing|foam tape|cushion|felt pad|edge band/i.test(s)) return 'tape';
+  if (/d-ring|french cleat|anchor|snap toggle|hanger|wall|mount/i.test(s)) return 'mounting';
+  if (/bit|countersink|drill|forstner|blade|edge guide/i.test(s)) return 'bits';
+  if (/screw|dowel|bolt|nut|washer|pin|nail|fastener|plug/i.test(s)) return 'fasteners';
+  if (/brace|bracket|clip|hinge|slide|knob|pull|glide/i.test(s)) return 'hardware';
+  return 'consumables';
+}
+
+export function normalizeHardwareItem(item) {
+  if (typeof item === 'string') {
+    const clean = item.trim();
+    if (!clean) return null;
+    return {
+      id: makeId('hw'),
+      name: clean,
+      qty: '',
+      category: inferHardwareCategory(clean),
+      note: '',
+      checked: false,
+    };
+  }
+  if (!item || typeof item !== 'object') return null;
+  const name = String(item.name || item.text || '').trim();
+  if (!name) return null;
+  const cat = SHOPPING_CAT_BY_ID.has(item.category) ? item.category : inferHardwareCategory(name);
+  return {
+    id: String(item.id || makeId('hw')),
+    name,
+    qty: String(item.qty || '').trim(),
+    category: cat,
+    note: String(item.note || '').trim(),
+    checked: Boolean(item.checked),
+    ...(item.userAdded ? { userAdded: true } : {}),
+  };
+}
+
 const REFERENCE_RE = /reference|do not cut|mirror|glass/i;
 const HOME_ORIGIN_RE = /existing|milled|remnant|reference|glass|mirror/i;
 const ROUGH_STOCK_RE = /4\/4|rough/i;
@@ -250,11 +299,14 @@ export function normalizeBuildPlan(raw, project = null) {
         notes: String(s.notes || ''),
         routerFallbackNote: String(s.routerFallbackNote || ''),
         done: Boolean(s.done),
+        ...(s.userAdded ? { userAdded: true } : {}),
       }))
     : [];
 
   const packedItems = raw.packedItems && typeof raw.packedItems === 'object' ? { ...raw.packedItems } : {};
-  const hardware = Array.isArray(raw.hardware) ? raw.hardware.map(String).filter(Boolean) : [];
+  const hardware = Array.isArray(raw.hardware)
+    ? raw.hardware.map(normalizeHardwareItem).filter(Boolean)
+    : [];
 
   return {
     version: 1,
@@ -266,8 +318,159 @@ export function normalizeBuildPlan(raw, project = null) {
 }
 
 /**
- * Auto-generate a sensible starter Home vs. Workshop build plan from a project's
- * stocks, parts, and notes.
+ * Generate a store-ready hardware & consumables shopping list aligned with
+ * kerfcraft-assembly Step 4 (exact fastener warnings, glazing tape perimeter math,
+ * drill/router bits, wall-mounting hardware, glue, sanding, and finish).
+ */
+export function generateStarterHardwareList(project) {
+  const stocks = Array.isArray(project?.stocks) ? project.stocks : [];
+  const parts = Array.isArray(project?.parts) ? project.parts : [];
+  const stockById = new Map(stocks.map((s) => [s.id, s]));
+
+  const refParts = [];
+  const workParts = [];
+  for (const p of parts) {
+    const stk = stockById.get(p.stockId);
+    if (isReferencePart(p, stk)) refParts.push(p);
+    else workParts.push(p);
+  }
+
+  const allNotes = [
+    String(project?.notes || ''),
+    ...workParts.map((p) => String(p.notes || '')),
+    ...refParts.map((p) => String(p.notes || '')),
+  ].join(' ');
+
+  const items = [];
+  const add = (name, qty, category, note = '') => {
+    items.push({
+      id: makeId('hw'),
+      name,
+      qty,
+      category: SHOPPING_CAT_BY_ID.has(category) ? category : inferHardwareCategory(name),
+      note,
+      checked: false,
+    });
+  };
+
+  // 1. Brackets / L-braces & offset clips
+  if (/l-brace|corner brace|angle bracket|inside corner/i.test(allNotes)) {
+    add(
+      'Corner L-braces / flat corner brackets (e.g. Everbilt / Hillman)',
+      '4× (1 pack of 4)',
+      'hardware',
+      'Check stock thickness — swap out included screws if tips come within 1/8" of show face or enter grooves.'
+    );
+  }
+  if (/retainer clip|offset clip|mirror clip/i.test(allNotes)) {
+    add(
+      'Mirror / panel offset retainer clips',
+      '6–8× (1–2 packs)',
+      'hardware',
+      'Match offset depth to rear pocket / rabbet step.'
+    );
+  }
+  if (/shelf pin/i.test(allNotes)) {
+    add('Shelf pins (5mm or 1/4")', '16× (1 pack)', 'hardware', 'Verify pin hole diameter before drilling.');
+  }
+
+  // 2. Fasteners & screws parsed from notes (no brad nails!)
+  const screwMatches = [...new Set(allNotes.match(/#\d+\s*[×x]\s*[\d\s/"]+["]/gi) || [])];
+  if (screwMatches.length > 0) {
+    for (const spec of screwMatches) {
+      add(
+        `${spec.replace(/x/i, '×')} flat-head wood screws`,
+        '1 box (50-ct)',
+        'fasteners',
+        'Verify length stays ≥ 1/8" short of show faces and ≥ 1/4" clear of dadoes/glass.'
+      );
+    }
+  } else if (/screw/i.test(allNotes)) {
+    add(
+      'Flat-head wood screws (verify length against stock thickness)',
+      '1 box',
+      'fasteners',
+      'Keep screw tips ≥ 1/8" short of show faces; never use brad nails.'
+    );
+  }
+  if (/pocket/i.test(allNotes)) {
+    add('Coarse/fine pocket screws (1 1/4" for 3/4" stock)', '1 box (50-ct)', 'fasteners', 'Use fine thread for hardwoods, coarse for plywood/softwood.');
+  }
+  if (/dowel/i.test(allNotes)) {
+    add('Fluted hardwood dowels (3/8" or matching bit)', '1 pack', 'fasteners', 'Dry-fit alignment before adding wood glue.');
+  }
+
+  // 3. Cushioning / Glazing tape (with perimeter footage calculation!)
+  if (refParts.length > 0 || /glazing tape|foam tape|cushion/i.test(allNotes)) {
+    let perimMm = 0;
+    for (const rp of refParts) {
+      const L = Number(rp.length) || 0;
+      const W = Number(rp.width) || 0;
+      const qty = Math.max(1, Math.floor(Number(rp.qty) || 1));
+      perimMm += 2 * (L + W) * qty;
+    }
+    const perimFt = perimMm > 0 ? Math.ceil(perimMm / 304.8) : 0;
+    const buyFt = perimFt > 0 ? Math.ceil(perimFt * 1.15) : 0;
+    const qtyLabel = perimFt > 0 ? `${buyFt}' (net ${perimFt}' + 15%)` : '1 roll';
+    add(
+      'Adhesive foam glazing / cushioning tape (1/16" or 1/8")',
+      qtyLabel,
+      'tape',
+      'Wrap insert edge before sliding in; avoid acetic-cure silicone on mirror silvering.'
+    );
+  }
+
+  // 4. Edge banding (if any part specifies it)
+  let ebMm = 0;
+  for (const p of workParts) {
+    const eb = p.edgeBanding || {};
+    let per = 0;
+    if (eb.top) per += Number(p.length) || 0;
+    if (eb.bottom) per += Number(p.length) || 0;
+    if (eb.left) per += Number(p.width) || 0;
+    if (eb.right) per += Number(p.width) || 0;
+    ebMm += per * Math.max(1, Math.floor(Number(p.qty) || 1));
+  }
+  if (ebMm > 0) {
+    const netFt = Math.ceil(ebMm / 304.8);
+    const overagePct = Number(project?.settings?.edgeBandingOveragePct ?? 10);
+    const buyFt = Math.ceil(netFt * (1 + overagePct / 100));
+    add('Iron-on veneer edge banding (match species)', `${buyFt}' (net ${netFt}' + ${overagePct}%)`, 'tape', 'Apply and flush-trim before dry-fit and sanding.');
+  }
+
+  // 5. Wall-mounting hardware
+  if (/d-ring/i.test(allNotes)) {
+    add('Heavy-duty D-ring hangers', '2× (1 pair)', 'mounting', 'Mount on vertical stiles — not picture wire on top rail.');
+  }
+  if (/french cleat/i.test(allNotes)) {
+    add('Structural wall screws / Snap Toggles (for French cleat)', '1 small pack', 'mounting', 'Hit studs where available; check anchor rating for load.');
+  } else if (/hang|wall|mount/i.test(allNotes)) {
+    add('Wall-mounting hangers & stud/drywall anchors', '1 set', 'mounting', 'Size anchors for assembled weight.');
+  }
+
+  // 6. Bits & drill prep
+  if (/rout\b|router|stopped dado|stopped groove/i.test(allNotes)) {
+    const bitMatch = allNotes.match(/(3\/16|1\/4|1\/2|3\/8)"\s*(?:wide|straight|spiral|dado|slot|rabbet)/i);
+    const bitLabel = bitMatch ? `${bitMatch[1]}" straight / spiral router bit` : 'Straight / spiral router bit (match groove width)';
+    add(bitLabel, '1×', 'bits', 'Confirm bit size matches dado/rabbet spec; make multiple shallow passes.');
+  }
+  if (/screw|countersink|pocket|dowel|l-brace|bracket/i.test(allNotes)) {
+    add('Countersink + clearance & pilot drill bits (match screw shank/core)', '1 set', 'bits', 'Clearance hole in outer piece, pilot hole in receiving piece so screws act as clamps.');
+  }
+
+  // 7. Standard shop consumables
+  add('Wood glue (Titebond II or III)', '1 bottle (8–16 oz)', 'consumables', 'Pre-size end-grain lightly before clamping; wipe squeeze-out with damp rag.');
+  add('Sandpaper assortment (120 / 180 / 220 grit, orbital discs)', '1 multi-pack', 'consumables', 'Hook orbital sander to vacuum; sand flat before glue-up.');
+  add('Wood finish (wipe-on poly / hardwax oil) + lint-free rags', '1 can + rags', 'consumables', 'Apply finish before installing glass, tape, or mounting hardware.');
+
+  return items;
+}
+
+/**
+ * Auto-generate a post-cut Home vs. Workshop assembly plan aligned with kerfcraft-assembly.
+ * Initial sheet/board cut-list breakdowns stay in Shop Mode; this plan covers board prep,
+ * joinery (table saw bevels/dadoes, router stopped cuts, drill press), sanding, fastener
+ * hole prep, glue-ups, joint reinforcement, finishing, and final insert/hardware install.
  */
 export function generateStarterBuildPlan(project) {
   const stocks = Array.isArray(project?.stocks) ? project.stocks : [];
@@ -281,80 +484,40 @@ export function generateStarterBuildPlan(project) {
 
   const refParts = [];
   const workParts = [];
-  const workPartsByStock = new Map();
-
   for (const p of parts) {
     const stk = stockById.get(p.stockId);
-    if (isReferencePart(p, stk)) {
-      refParts.push(p);
-    } else {
-      workParts.push(p);
-      const list = workPartsByStock.get(p.stockId) || [];
-      list.push(p);
-      workPartsByStock.set(p.stockId, list);
-    }
+    if (isReferencePart(p, stk)) refParts.push(p);
+    else workParts.push(p);
   }
+
+  const allNotes = [
+    String(project?.notes || ''),
+    ...workParts.map((p) => String(p.notes || '')),
+  ].join(' ');
 
   const steps = [];
   const allWorkPartIds = workParts.map((p) => p.id);
   const allRefPartIds = refParts.map((p) => p.id);
 
-  // 1. Rough Milling (if any non-reference stock looks rough 4/4 and not pre-milled)
-  const roughStocks = stocks.filter((s) => {
-    if (!workPartsByStock.has(s.id)) return false;
-    const nm = String(s.name || '');
-    return ROUGH_STOCK_RE.test(nm) && !MILLED_STOCK_RE.test(nm);
+  // 1. Board Prep, Orientation & Layout Marks (Home — assumes cutlist pieces are already cut in Shop Mode)
+  const prepId = makeId('step');
+  steps.push({
+    id: prepId,
+    title: 'Board Prep, Grain Orientation & Reference Marks',
+    phase: 'prep',
+    locationPref: 'home',
+    requiredTools: [],
+    dependsOn: [],
+    partIds: [...allWorkPartIds],
+    carryItems: [],
+    overnightCure: false,
+    createsAssembly: '',
+    notes: 'Assumes initial cuts from Shop Mode are done. Orient cupped/bowed faces consistently (zero pinching), label show faces vs. back edges with painter\'s tape, and mark reference edges before cutting joinery.',
+    routerFallbackNote: '',
+    done: false,
   });
 
-  const millingStepIds = [];
-  if (roughStocks.length > 0) {
-    const millingPartIds = roughStocks.flatMap((s) => (workPartsByStock.get(s.id) || []).map((p) => p.id));
-    const id = makeId('step');
-    millingStepIds.push(id);
-    steps.push({
-      id,
-      title: `Mill Rough Stock Flat & Square (${roughStocks.map((s) => s.name).join(', ')})`,
-      phase: 'milling',
-      locationPref: 'workshop',
-      requiredTools: ['jointer_planer'],
-      dependsOn: [],
-      partIds: millingPartIds,
-      carryItems: ['Tape measure', 'Pencil', 'Safety glasses & hearing protection'],
-      overnightCure: false,
-      createsAssembly: '',
-      notes: 'Face-joint, edge-joint, and plane stock to final thickness before ripping on the table saw.',
-      routerFallbackNote: '',
-      done: false,
-    });
-  }
-
-  // 2. Table Saw Dimension Cuts (grouped per non-reference stock)
-  const cutStepIds = [];
-  for (const [stockId, stParts] of workPartsByStock.entries()) {
-    const stk = stockById.get(stockId);
-    if (!stk) continue;
-    const partSummary = stParts.map((p) => `${p.name} ×${p.qty}`).join(', ');
-    const id = makeId('step');
-    cutStepIds.push(id);
-    const deps = roughStocks.some((rs) => rs.id === stockId) ? [...millingStepIds] : [];
-    steps.push({
-      id,
-      title: `Table Saw Cuts — ${stk.name}`,
-      phase: 'cutting',
-      locationPref: 'workshop',
-      requiredTools: ['table_saw'],
-      dependsOn: deps,
-      partIds: stParts.map((p) => p.id),
-      carryItems: ['Cut diagram / phone', 'Tape measure', 'Push sticks', 'Pencil'],
-      overnightCure: false,
-      createsAssembly: '',
-      notes: `Use the table saw (not tracksaw) for rip and crosscut dimensioning: ${partSummary}. Label every piece with painter's tape.`,
-      routerFallbackNote: '',
-      done: false,
-    });
-  }
-
-  // 3. Table Saw Joinery / Bevels / Through Dadoes
+  // 2. Table Saw Joinery / Bevels / Miters / Through Dadoes
   const tableSawJoineryParts = workParts.filter((p) => {
     const n = String(p.notes || '');
     const hasAngleOrBevel = /bevel|miter|45°|10°|angled/i.test(n);
@@ -373,22 +536,19 @@ export function generateStarterBuildPlan(project) {
       phase: 'joinery',
       locationPref: 'workshop',
       requiredTools: ['table_saw'],
-      dependsOn: [...cutStepIds],
+      dependsOn: [prepId],
       partIds: tableSawJoineryParts.map((p) => p.id),
       carryItems: ['Digital angle gauge / square', 'Test scrap piece', 'Painter\'s tape'],
       overnightCure: false,
       createsAssembly: '',
-      notes: `Cut angles/bevels/dadoes per part notes on: ${tableSawJoineryParts.map((p) => p.name).join(', ')}. Make test cuts on scrap first.`,
+      notes: `Cut angles/bevels/dadoes on the table saw (not tracksaw) for: ${tableSawJoineryParts.map((p) => p.name).join(', ')}. Verify depth and angle on scrap first.`,
       routerFallbackNote: '',
       done: false,
     });
   }
 
-  // 4. Router Joinery (Stopped Dadoes / Rabbets / Profiles)
-  const routerParts = workParts.filter((p) => {
-    const n = String(p.notes || '');
-    return /stopped dado|stopped groove|rout\b|router/i.test(n);
-  });
+  // 3. Router Joinery (Stopped Dadoes / Grooves / Rabbets)
+  const routerParts = workParts.filter((p) => /stopped dado|stopped groove|rout\b|router/i.test(String(p.notes || '')));
   const routerInProjectNotes = /stopped dado|stopped groove|router/i.test(String(project?.notes || ''));
   const routerStepIds = [];
   if (routerParts.length > 0 || (routerInProjectNotes && workParts.length > 0)) {
@@ -401,43 +561,43 @@ export function generateStarterBuildPlan(project) {
       phase: 'joinery',
       locationPref: 'auto',
       requiredTools: ['router'],
-      dependsOn: tsJoineryStepIds.length > 0 ? [...tsJoineryStepIds] : [...cutStepIds],
+      dependsOn: tsJoineryStepIds.length > 0 ? [...tsJoineryStepIds] : [prepId],
       partIds: targetParts.map((p) => p.id),
       carryItems: ['Router bit(s)', 'Edge guide / straightedge', 'Clamps', 'Stop blocks'],
       overnightCure: false,
       createsAssembly: '',
-      notes: `Cut router joinery on: ${targetParts.map((p) => p.name).join(', ')}. Take multiple shallow passes and mark stopped-cut start/end lines clearly.`,
-      routerFallbackNote: 'Blocked until you either buy a Home trim router or complete Workshop router certification. You can toggle either in the What-If strip above to preview the updated schedule.',
+      notes: `Rout joinery on: ${targetParts.map((p) => p.name).join(', ')}. Use multiple shallow passes and clearly mark stopped-cut start/end lines before plunging.`,
+      routerFallbackNote: 'Blocked until you either buy a Home trim router or complete Workshop router certification. Toggle either above to preview the updated plan.',
       done: false,
     });
   }
 
-  // 5. Drill Press Joinery
-  const drillPressParts = workParts.filter((p) => /drill press|mortise/i.test(String(p.notes || '')));
+  // 4. Drill Press Joinery / Mortises
+  const drillPressParts = workParts.filter((p) => /drill press|mortise|forstner/i.test(String(p.notes || '')));
   const drillPressStepIds = [];
   if (drillPressParts.length > 0) {
     const id = makeId('step');
     drillPressStepIds.push(id);
     steps.push({
       id,
-      title: 'Drill Press Joinery / Mortises',
+      title: 'Drill Press Joinery / Precision Holes',
       phase: 'joinery',
       locationPref: 'workshop',
       requiredTools: ['drill_press'],
-      dependsOn: [...cutStepIds, ...tsJoineryStepIds, ...routerStepIds],
+      dependsOn: [...new Set([prepId, ...tsJoineryStepIds, ...routerStepIds])],
       partIds: drillPressParts.map((p) => p.id),
-      carryItems: ['Correct drill / Forstner bits', 'Backing board', 'Clamps'],
+      carryItems: ['Drill / Forstner bits', 'Backing board', 'Clamps'],
       overnightCure: false,
       createsAssembly: '',
-      notes: `Drill precision holes/mortises on: ${drillPressParts.map((p) => p.name).join(', ')}.`,
+      notes: `Drill precision holes/mortises on: ${drillPressParts.map((p) => p.name).join(', ')}. Use a sacrificial backer board to prevent tear-out.`,
       routerFallbackNote: '',
       done: false,
     });
   }
 
-  const allJoineryDeps = [...new Set([...cutStepIds, ...tsJoineryStepIds, ...routerStepIds, ...drillPressStepIds])];
+  const allJoineryDeps = [...new Set([prepId, ...tsJoineryStepIds, ...routerStepIds, ...drillPressStepIds])];
 
-  // 6. Edge Banding (Home)
+  // 5. Edge Banding (Home)
   const ebParts = workParts.filter((p) => {
     const eb = p.edgeBanding || {};
     return Boolean(eb.top || eb.bottom || eb.left || eb.right);
@@ -457,32 +617,14 @@ export function generateStarterBuildPlan(project) {
       carryItems: [],
       overnightCure: false,
       createsAssembly: '',
-      notes: `Iron on and flush-trim edge banding on: ${ebParts.map((p) => p.name).join(', ')}. Easier before assembly.`,
+      notes: `Iron on and flush-trim edge banding on: ${ebParts.map((p) => p.name).join(', ')} before dry-fit and sanding.`,
       routerFallbackNote: '',
       done: false,
     });
   }
 
-  // 7. Dry-Fit & Pre-Drill / Countersink (Home)
-  const dryFitDeps = [...allJoineryDeps, ...ebStepIds];
-  const dryFitId = makeId('step');
-  steps.push({
-    id: dryFitId,
-    title: 'Dry-Fit, Square Check & Pre-Drill / Countersink',
-    phase: 'prep',
-    locationPref: 'home',
-    requiredTools: ['drill', 'glue_clamps'],
-    dependsOn: dryFitDeps,
-    partIds: [...allWorkPartIds],
-    carryItems: [],
-    overnightCure: false,
-    createsAssembly: '',
-    notes: 'Dry-fit all milled parts with clamps, verify 90° diagonals and fit, and pre-drill clearance + pilot holes with countersinks before glue-up.',
-    routerFallbackNote: '',
-    done: false,
-  });
-
-  // 8. Pre-Finish Sanding (Home)
+  // 6. Pre-Finish Sanding (Home)
+  const sandDeps = ebStepIds.length > 0 ? [...ebStepIds] : [...allJoineryDeps];
   const sandId = makeId('step');
   steps.push({
     id: sandId,
@@ -490,60 +632,110 @@ export function generateStarterBuildPlan(project) {
     phase: 'sanding',
     locationPref: 'home',
     requiredTools: ['orbital_sander'],
-    dependsOn: [dryFitId],
+    dependsOn: sandDeps,
     partIds: [...allWorkPartIds],
     carryItems: [],
     overnightCure: false,
     createsAssembly: '',
-    notes: 'Sand show faces and inside edges with orbital sander hooked to vacuum while parts are still flat and accessible. Ease sharp edges lightly.',
+    notes: 'Sand inside faces and edges flat with the orbital sander hooked to vacuum while parts are still disassembled. Lightly break sharp corners (avoid rounding glue-joint mating edges).',
     routerFallbackNote: '',
     done: false,
   });
 
-  // 9. Glue-Up & Clamping (Overnight Cure)
+  // 7. Dry-Fit & Fastener Hole Prep (Home — no brad nails!)
+  const hasScrewOrDowel = /screw|dowel|pocket|countersink|bracket|brace/i.test(allNotes);
+  const predrillId = makeId('step');
+  steps.push({
+    id: predrillId,
+    title: 'Dry-Fit, Square Check & Prep Fastener Holes',
+    phase: 'assembly',
+    locationPref: 'home',
+    requiredTools: ['drill', 'glue_clamps'],
+    dependsOn: [sandId],
+    partIds: [...allWorkPartIds],
+    carryItems: [],
+    overnightCure: false,
+    createsAssembly: '',
+    notes: hasScrewOrDowel
+      ? 'Dry-fit joints with clamps, verify 90° diagonals and panel/glass clearances, then mark and pre-drill clearance holes, pilot holes, and countersinks (no brad nails — screws/dowels act as clamps).'
+      : 'Dry-fit joints with clamps, check 90° diagonals and clearances, and pre-drill/countersink any mechanical fastener holes before glue-up.',
+    routerFallbackNote: '',
+    done: false,
+  });
+
+  // 8. Main Glue-Up & Clamping (Overnight Cure)
+  const hasRemovableCap = /un-glued|unglued|removable/i.test(allNotes);
   const glueId = makeId('step');
   steps.push({
     id: glueId,
-    title: 'Main Glue-Up & Overnight Clamp Cure',
+    title: hasRemovableCap
+      ? 'Glue & Clamp Main Subassembly (Leave Removable Cap Un-Glued)'
+      : 'Glue & Clamp Joints (Overnight Cure)',
     phase: 'glueup',
     locationPref: 'auto',
     requiredTools: ['glue_clamps'],
-    dependsOn: [sandId],
+    dependsOn: [predrillId],
     partIds: [...allWorkPartIds],
-    carryItems: ['Wood glue', 'Bar/parallel clamps', 'Damp rag', 'Squares'],
+    carryItems: ['Wood glue', 'Bar/parallel clamps', 'Squares', 'Damp rag'],
     overnightCure: true,
     createsAssembly: 'Main Glued Assembly',
-    notes: 'Glue and clamp square; check diagonals immediately and wipe squeeze-out with a damp rag. Allow overnight cure (use workshop overnight rack only if next step is also at the workshop).',
+    notes: hasRemovableCap
+      ? 'Pre-size end-grain lightly with glue, assemble and clamp glued joints square, check diagonals immediately, and wipe squeeze-out. Leave serviceable cap rail dry/un-glued for insert access.'
+      : 'Pre-size end-grain lightly with glue, clamp all joints square, check diagonals immediately, and wipe squeeze-out with a damp rag. Allow overnight cure.',
     routerFallbackNote: '',
     done: false,
   });
 
-  // 10. Apply Finish (Home)
+  // 9. Post-Glue Joint Reinforcement / Brackets & Fasteners (when referenced in notes)
+  const hasHardwareReinforce = /bracket|brace|L-brace|corner brace|pocket|screw|dowel|removable|cap/i.test(allNotes);
+  let finishDeps = [glueId];
+  if (hasHardwareReinforce) {
+    const reinforceId = makeId('step');
+    steps.push({
+      id: reinforceId,
+      title: 'Reinforce Joints & Seat Screws / Brackets',
+      phase: 'assembly',
+      locationPref: 'home',
+      requiredTools: ['drill', 'fasteners'],
+      dependsOn: [glueId],
+      partIds: [...allWorkPartIds],
+      carryItems: [],
+      overnightCure: false,
+      createsAssembly: '',
+      notes: 'Verify fastener lengths stay clear of show faces, grooves, and glass pockets. Drive countersunk screws, dowels, or corner braces (recessed from rear edges where needed).',
+      routerFallbackNote: '',
+      done: false,
+    });
+    finishDeps = [reinforceId];
+  }
+
+  // 10. Apply Finish (Home — before glass/hardware!)
   const finishId = makeId('step');
   steps.push({
     id: finishId,
-    title: 'Apply Finish (Sand Lightly Between Coats)',
+    title: 'Apply Finish (Before Inserts & Hardware)',
     phase: 'finish',
     locationPref: 'home',
     requiredTools: ['hand_finish'],
-    dependsOn: [glueId],
+    dependsOn: finishDeps,
     partIds: [...allWorkPartIds],
     carryItems: [],
     overnightCure: false,
     createsAssembly: '',
-    notes: 'Apply finish before installing glass, inserts, or final mounting hardware. Vacuum dust thoroughly first.',
+    notes: 'Vacuum dust thoroughly and apply finish before installing glass, cushioning tape, or mounting hardware. Lightly scuff between coats.',
     routerFallbackNote: '',
     done: false,
   });
 
-  // 11. Final Hardware & Insert Installation (Home — keeps reference inserts safe at Home!)
+  // 11. Final Insert, Cushioning & Mounting Hardware Install (Home)
+  const hasGlazing = /glazing tape|foam tape|cushion|mirror|glass/i.test(allNotes);
   const installId = makeId('step');
   const installParts = allRefPartIds.length > 0 ? [...allRefPartIds, ...allWorkPartIds] : [...allWorkPartIds];
   steps.push({
     id: installId,
     title: allRefPartIds.length > 0
-      ? 'Install Hardware & Reference Insert(s)'
-      : 'Final Hardware & Mounting Installation',
+      ? 'Install Insert(s), Cushioning & Mounting Hardware'
+      : 'Install Final Hardware & Mount',
     phase: 'install',
     locationPref: 'home',
     requiredTools: ['drill', 'fasteners'],
@@ -553,8 +745,8 @@ export function generateStarterBuildPlan(project) {
     overnightCure: false,
     createsAssembly: '',
     notes: allRefPartIds.length > 0
-      ? `Keep fragile reference inserts (${refParts.map((p) => p.name).join(', ')}) safely at home during all workshop trips. Install cushioning/hardware and mount last.`
-      : 'Install brackets, fasteners, glides, or wall-mounting hardware after finish cures.',
+      ? `Keep fragile reference inserts (${refParts.map((p) => p.name).join(', ')}) safely at home during all workshop trips.${hasGlazing ? ' Apply cushioning/glazing tape around edges before sliding in.' : ''} Secure removable cap/clips and mount hardware last.`
+      : 'Install wall-mounting hardware (D-rings on vertical stiles or French cleat into studs), glides, or offset clips after finish cures.',
     routerFallbackNote: '',
     done: false,
   });
@@ -562,7 +754,7 @@ export function generateStarterBuildPlan(project) {
   return {
     version: 1,
     stockOrigin,
-    hardware: [],
+    hardware: generateStarterHardwareList(project),
     steps,
     packedItems: {},
   };
@@ -1132,6 +1324,7 @@ export function computeCombinedWorkshopTrip(projects, selectedProjectIds, toolPr
     stepsByProject.push({
       projectId: proj.id,
       projectName: proj.name,
+      sessionId: nextWs.id,
       visitTitle: nextWs.title,
       steps: nextWs.steps,
       hasOvernightBoundary: nextWs.hasOvernightBoundary,
@@ -1139,7 +1332,7 @@ export function computeCombinedWorkshopTrip(projects, selectedProjectIds, toolPr
 
     const t = nextWs.transport;
     for (const item of t.bringFromHome) {
-      bringFromHome.push({ ...item, projectId: proj.id, projectName: proj.name });
+      bringFromHome.push({ ...item, projectId: proj.id, projectName: proj.name, sessionId: nextWs.id });
       maxLengthMm = Math.max(maxLengthMm, item.maxDimMm || 0);
     }
     for (const ci of t.carryItems) {
@@ -1150,16 +1343,16 @@ export function computeCombinedWorkshopTrip(projects, selectedProjectIds, toolPr
       }
     }
     for (const item of t.onSiteOrPickup) {
-      onSiteOrPickup.push({ ...item, projectId: proj.id, projectName: proj.name });
+      onSiteOrPickup.push({ ...item, projectId: proj.id, projectName: proj.name, sessionId: nextWs.id });
     }
     for (const item of t.leaveAtHome) {
-      leaveAtHome.push({ ...item, projectId: proj.id, projectName: proj.name });
+      leaveAtHome.push({ ...item, projectId: proj.id, projectName: proj.name, sessionId: nextWs.id });
     }
     for (const item of t.bringHomeAfter) {
-      bringHomeAfter.push({ ...item, projectId: proj.id, projectName: proj.name });
+      bringHomeAfter.push({ ...item, projectId: proj.id, projectName: proj.name, sessionId: nextWs.id });
     }
     for (const item of t.leaveOvernight) {
-      leaveOvernight.push({ ...item, projectId: proj.id, projectName: proj.name });
+      leaveOvernight.push({ ...item, projectId: proj.id, projectName: proj.name, sessionId: nextWs.id });
     }
   }
 
@@ -1172,5 +1365,101 @@ export function computeCombinedWorkshopTrip(projects, selectedProjectIds, toolPr
     bringHomeAfter,
     leaveOvernight,
     maxLengthMm,
+  };
+}
+
+/**
+ * Compile an interactive two-location checklist across multiple selected projects:
+ * - Next ready Workshop Visit (steps + unified packing/transport manifest)
+ * - Next ready Home Session (steps you can knock out at home right now)
+ * - Blocked steps across projects
+ * - Completed steps across projects
+ */
+export function computeCombinedBuildPlan(projects, selectedProjectIds, toolProfile) {
+  const selectedSet = new Set(selectedProjectIds || []);
+  const workshop = computeCombinedWorkshopTrip(projects, selectedProjectIds, toolProfile);
+  const homeGroups = [];
+  const blockedSteps = [];
+  const completedSteps = [];
+  const shoppingList = [];
+
+  let totalWorkshopSteps = 0;
+  let totalHomeSteps = 0;
+  let totalBlockedSteps = 0;
+  let totalDoneSteps = 0;
+  let totalSteps = 0;
+  let totalShoppingItems = 0;
+  let checkedShoppingItems = 0;
+
+  for (const g of workshop.stepsByProject) {
+    totalWorkshopSteps += g.steps.length;
+  }
+
+  for (const proj of projects || []) {
+    if (!selectedSet.has(proj.id)) continue;
+    const schedHome = computeBuildSchedule(proj, toolProfile, { startLocation: 'home' });
+    totalSteps += schedHome.summary.totalSteps;
+    totalDoneSteps += schedHome.summary.doneSteps;
+
+    const nextHome = schedHome.sessions.find((s) => s.location === 'home');
+    if (nextHome && nextHome.steps.length > 0) {
+      homeGroups.push({
+        projectId: proj.id,
+        projectName: proj.name,
+        sessionId: nextHome.id,
+        sessionTitle: nextHome.title,
+        steps: nextHome.steps,
+      });
+      totalHomeSteps += nextHome.steps.length;
+    }
+
+    for (const st of schedHome.blockedSteps) {
+      blockedSteps.push({
+        ...st,
+        projectId: proj.id,
+        projectName: proj.name,
+      });
+      totalBlockedSteps++;
+    }
+
+    for (const st of schedHome.completedSteps) {
+      completedSteps.push({
+        ...st,
+        projectId: proj.id,
+        projectName: proj.name,
+      });
+    }
+
+    const hwList = Array.isArray(proj.buildPlan?.hardware)
+      ? proj.buildPlan.hardware.map(normalizeHardwareItem).filter(Boolean)
+      : [];
+    for (const hw of hwList) {
+      shoppingList.push({
+        ...hw,
+        projectId: proj.id,
+        projectName: proj.name,
+      });
+      totalShoppingItems++;
+      if (hw.checked) checkedShoppingItems++;
+    }
+  }
+
+  return {
+    workshop,
+    homeGroups,
+    blockedSteps,
+    completedSteps,
+    shoppingList,
+    summary: {
+      totalWorkshopSteps,
+      totalHomeSteps,
+      totalBlockedSteps,
+      totalDoneSteps,
+      totalSteps,
+      totalShoppingItems,
+      checkedShoppingItems,
+      nextVisitLoadCount: workshop.bringFromHome.length + workshop.carryItems.length,
+      maxLengthMm: workshop.maxLengthMm,
+    },
   };
 }

@@ -1,0 +1,228 @@
+{
+  "format": "kerfcraft-project",
+  "version": 1,
+  "exportedAt": "2026-12-30T15:00:00.000Z",
+  "project": {
+    "id": "proj_roomba_j6_stool",
+    "name": "Roomba j6+ 1/2\" Plywood Stool",
+    "notes": "Simple freestanding 1/2\" Baltic birch plywood waterfall-style stool/side table housing a Roomba j6+ Clean Base. Outer: 19\" W x 18\" H x 19\" D. Interior clear: 18\" W x 17.5\" H (13.75\" under back apron, 15.5\" under recessed front apron). All parts fit on a single 4x4 (48\"x48\") sheet of 1/2\" Baltic birch plywood. Rated for 250 lb seating (375 lb dynamic) via composite C-channel top (3.75\" back apron + 2\" recessed front apron) and laminated 1\"x1\" internal cleats with glue + #8 x 1-1/4\" pan-head screws (zero visible exterior fasteners). Lift whole ~15.4 lb stool off the dock to replace Clean Base bags. IMPORTANT: Measure actual 1/2\" ply thickness (~12mm / 15/32\") before cutting aprons so interior fit is dead-tight.",
+    "createdAt": "2026-12-30T15:00:00.000Z",
+    "updatedAt": "2026-12-30T15:00:00.000Z",
+    "settings": {
+      "unit": "in-frac",
+      "fractionPrecision": 16,
+      "kerf": 3.175,
+      "sheetTrim": 6.35,
+      "lumberEndTrim": 12.7,
+      "edgeBandingOveragePct": 10,
+      "edgeBandingCostPerFoot": 0.35
+    },
+    "stocks": [
+      {
+        "id": "stk_bb12_4x4",
+        "type": "sheet",
+        "name": "1/2\" Baltic Birch (4×4)",
+        "length": 1219.2,
+        "width": 1219.2,
+        "thickness": 12.7,
+        "cost": 70
+      },
+      {
+        "id": "stk_ref_cleanbase",
+        "type": "sheet",
+        "name": "Reference — Do Not Cut (Clean Base Tower)",
+        "length": 317.5,
+        "width": 342.9,
+        "thickness": 190.5,
+        "cost": 0
+      },
+      {
+        "id": "stk_ref_robot",
+        "type": "sheet",
+        "name": "Reference — Do Not Cut (Docked Roomba j6)",
+        "length": 337.82,
+        "width": 279.4,
+        "thickness": 86.36,
+        "cost": 0
+      }
+    ],
+    "parts": [
+      {
+        "id": "pt_top",
+        "name": "Top Panel",
+        "stockId": "stk_bb12_4x4",
+        "length": 482.6,
+        "width": 482.6,
+        "qty": 1,
+        "grainLocked": true,
+        "edgeBanding": {
+          "top": false,
+          "bottom": false,
+          "left": false,
+          "right": false
+        },
+        "notes": "19\" x 19\". Grain runs left-to-right (X). Rests directly on top of Left & Right Side Panels. Leave plies exposed for the modern Baltic birch look.",
+        "colorIndex": 0
+      },
+      {
+        "id": "pt_side",
+        "name": "Side Panel (Left / Right)",
+        "stockId": "stk_bb12_4x4",
+        "length": 444.5,
+        "width": 482.6,
+        "qty": 2,
+        "grainLocked": true,
+        "edgeBanding": {
+          "top": false,
+          "bottom": false,
+          "left": false,
+          "right": false
+        },
+        "notes": "17-1/2\" tall x 19\" deep. Grain runs vertically (Y). Add felt pads on bottom edges to protect hardwood floors and ease lifting.",
+        "colorIndex": 1
+      },
+      {
+        "id": "pt_back_apron",
+        "name": "Back Anti-Racking Apron",
+        "stockId": "stk_bb12_4x4",
+        "length": 457.2,
+        "width": 95.25,
+        "qty": 1,
+        "grainLocked": true,
+        "edgeBanding": {
+          "top": false,
+          "bottom": false,
+          "left": false,
+          "right": false
+        },
+        "notes": "18\" x 3-3/4\" (trim length to exact 19\" minus 2x measured ply thickness). Flush with back edge under top; leaves 13-3/4\" clear height above floor for Clean Base + cord.",
+        "colorIndex": 2
+      },
+      {
+        "id": "pt_front_apron",
+        "name": "Front Stiffening Apron (Recessed)",
+        "stockId": "stk_bb12_4x4",
+        "length": 457.2,
+        "width": 50.8,
+        "qty": 1,
+        "grainLocked": true,
+        "edgeBanding": {
+          "top": false,
+          "bottom": false,
+          "left": false,
+          "right": false
+        },
+        "notes": "18\" x 2\" (match Back Apron length). Recessed 1-1/2\" behind front edge so hidden at standing height; turns 1/2\" top into a 250 lb-rated C-channel beam while leaving 15-1/2\" vertical entry.",
+        "colorIndex": 3
+      },
+      {
+        "id": "pt_cleat_side",
+        "name": "Side Top Cleat Strip (2x glued per side)",
+        "stockId": "stk_bb12_4x4",
+        "length": 419.1,
+        "width": 25.4,
+        "qty": 4,
+        "grainLocked": false,
+        "edgeBanding": {
+          "top": false,
+          "bottom": false,
+          "left": false,
+          "right": false
+        },
+        "notes": "16-1/2\" x 1\". Stack & glue in pairs to form two 1\"x1\"x16-1/2\" top corner cleats running between back and front aprons. Fasten with glue + #8 x 1-1/4\" pan-head screws.",
+        "colorIndex": 4
+      },
+      {
+        "id": "pt_cleat_apron",
+        "name": "Apron Top Cleat Strip (2x glued per apron)",
+        "stockId": "stk_bb12_4x4",
+        "length": 406.4,
+        "width": 25.4,
+        "qty": 4,
+        "grainLocked": false,
+        "edgeBanding": {
+          "top": false,
+          "bottom": false,
+          "left": false,
+          "right": false
+        },
+        "notes": "16\" x 1\". Stack & glue in pairs to form two 1\"x1\"x16\" cleats tying the Back Apron and Front Apron tightly to the underside of the Top Panel.",
+        "colorIndex": 4
+      },
+      {
+        "id": "pt_cleat_back_vert",
+        "name": "Back Corner Vertical Cleat Strip (2x glued per corner)",
+        "stockId": "stk_bb12_4x4",
+        "length": 69.85,
+        "width": 25.4,
+        "qty": 4,
+        "grainLocked": false,
+        "edgeBanding": {
+          "top": false,
+          "bottom": false,
+          "left": false,
+          "right": false
+        },
+        "notes": "2-3/4\" x 1\". Stack & glue in pairs to form two 1\"x1\"x2-3/4\" vertical corner blocks tying the Back Apron ends to Left & Right Sides (eliminates racking).",
+        "colorIndex": 5
+      },
+      {
+        "id": "pt_ref_base",
+        "name": "Reference — Do Not Cut (Clean Base Tower)",
+        "stockId": "stk_ref_cleanbase",
+        "length": 317.5,
+        "width": 342.9,
+        "qty": 1,
+        "grainLocked": true,
+        "edgeBanding": {
+          "top": false,
+          "bottom": false,
+          "left": false,
+          "right": false
+        },
+        "notes": "12.5\" W x 13.5\" H x 7.5\" D rear Clean Base tower (seated 0.5\" off back wall for cord/baseboard). Verify against your actual j6 dock.",
+        "colorIndex": 6
+      },
+      {
+        "id": "pt_ref_robot",
+        "name": "Reference — Do Not Cut (Docked Roomba j6)",
+        "stockId": "stk_ref_robot",
+        "length": 337.82,
+        "width": 279.4,
+        "qty": 1,
+        "grainLocked": true,
+        "edgeBanding": {
+          "top": false,
+          "bottom": false,
+          "left": false,
+          "right": false
+        },
+        "notes": "13.3\" W x 3.4\" H x 11\" D docked robot zone in front of tower (~18.5\" total docked depth from rear of dock). Verify actual wall-to-bumper depth.",
+        "colorIndex": 7
+      }
+    ],
+    "assembly3d": {
+      "pt_side__1": { "x": 0, "y": 0, "z": 0, "orient": "L_Y_W_Z" },
+      "pt_side__2": { "x": 469.9, "y": 0, "z": 0, "orient": "L_Y_W_Z" },
+      "pt_top__1": { "x": 0, "y": 444.5, "z": 0, "orient": "L_X_W_Z" },
+      "pt_back_apron__1": { "x": 12.7, "y": 349.25, "z": 0, "orient": "L_X_W_Y" },
+      "pt_front_apron__1": { "x": 12.7, "y": 393.7, "z": 431.8, "orient": "L_X_W_Y" },
+      "pt_cleat_side__1": { "x": 12.7, "y": 431.8, "z": 12.7, "orient": "L_Z_W_X" },
+      "pt_cleat_side__2": { "x": 12.7, "y": 419.1, "z": 12.7, "orient": "L_Z_W_X" },
+      "pt_cleat_side__3": { "x": 444.5, "y": 431.8, "z": 12.7, "orient": "L_Z_W_X" },
+      "pt_cleat_side__4": { "x": 444.5, "y": 419.1, "z": 12.7, "orient": "L_Z_W_X" },
+      "pt_cleat_apron__1": { "x": 38.1, "y": 431.8, "z": 12.7, "orient": "L_X_W_Z" },
+      "pt_cleat_apron__2": { "x": 38.1, "y": 419.1, "z": 12.7, "orient": "L_X_W_Z" },
+      "pt_cleat_apron__3": { "x": 38.1, "y": 431.8, "z": 406.4, "orient": "L_X_W_Z" },
+      "pt_cleat_apron__4": { "x": 38.1, "y": 419.1, "z": 406.4, "orient": "L_X_W_Z" },
+      "pt_cleat_back_vert__1": { "x": 12.7, "y": 349.25, "z": 12.7, "orient": "L_Y_W_X" },
+      "pt_cleat_back_vert__2": { "x": 12.7, "y": 349.25, "z": 25.4, "orient": "L_Y_W_X" },
+      "pt_cleat_back_vert__3": { "x": 444.5, "y": 349.25, "z": 12.7, "orient": "L_Y_W_X" },
+      "pt_cleat_back_vert__4": { "x": 444.5, "y": 349.25, "z": 25.4, "orient": "L_Y_W_X" },
+      "pt_ref_base__1": { "x": 82.55, "y": 0, "z": 12.7, "orient": "L_X_W_Y" },
+      "pt_ref_robot__1": { "x": 72.39, "y": 0, "z": 203.2, "orient": "L_X_W_Z" }
+    },
+    "rulers3d": [],
+    "completedCuts": {}
+  }
+}

@@ -35,6 +35,7 @@
       computeProjectPlan,
       buildProjectExportPayload,
       parseImportedJson,
+      upsertProjectFromImport,
       STOCK_PRESETS,
       encodeShareToken,
       decodeShareToken,
@@ -45,6 +46,9 @@
       generateStarterBuildPlan,
       computeBuildSchedule,
       computeCombinedWorkshopTrip,
+      computeCombinedBuildPlan,
+      normalizeHardwareItem,
+      generateStarterHardwareList,
     } from './js/build-planner.js';
 
     const results = [];
@@ -544,12 +548,182 @@
       const trip = computeCombinedWorkshopTrip([p1, p2], [p1.id, p2.id], createDefaultToolProfile());
       assert(trip.stepsByProject.length === 2, 'both projects included in combined trip');
       assert(trip.bringFromHome.some((i) => i.name === 'Tabletop'), 'existing tabletop included in combined bringFromHome');
-      assertNear(trip.maxLengthMm, 1092.2, 0.1, 'maxLengthMm tracks longest carried piece');
+      assertNear(trip.maxLengthMm, 1524, 0.1, 'maxLengthMm tracks longest carried piece (60" bookcase side panel)');
 
       // JSON round-trip preserves buildPlan
       const payload = buildProjectExportPayload(p1);
       const imported = parseImportedJson(payload);
       assert(imported[0].buildPlan && imported[0].buildPlan.steps.length === p1.buildPlan.steps.length, 'buildPlan preserved across JSON export/import');
+    });
+
+    test('computeCombinedBuildPlan compiles interactive Workshop and Home groups, blocked steps, and done steps across projects', () => {
+      const prof = createDefaultToolProfile();
+      const projA = createSampleProject();
+      // Add a simple quick bullet at Home to projA
+      projA.buildPlan.steps.push({
+        id: 'qa_home',
+        title: 'Grab shelf pins from drawer',
+        phase: 'prep',
+        locationPref: 'home',
+        requiredTools: [],
+        dependsOn: [],
+        partIds: [],
+        carryItems: [],
+        overnightCure: false,
+        createsAssembly: '',
+        notes: '',
+        routerFallbackNote: '',
+        done: false,
+      });
+
+      const projB = {
+        id: 'proj_mirror_comb',
+        name: 'Mirror Frame',
+        notes: '',
+        stocks: [{ id: 'sm', type: 'lumber', name: 'Milled Frame (Existing)', length: 1500, width: 88.9, thickness: 22.2, cost: 0 }],
+        parts: [{ id: 'pm', name: 'Stile', stockId: 'sm', length: 1400, width: 88.9, qty: 2, colorIndex: 0 }],
+        buildPlan: {
+          version: 1,
+          stockOrigin: { sm: 'home' },
+          steps: [
+            { id: 'b_ts', title: 'Trim stiles to length', phase: 'cutting', locationPref: 'workshop', requiredTools: ['table_saw'], dependsOn: [], partIds: ['pm'], done: false },
+            { id: 'b_rt', title: 'Rout stopped dado', phase: 'joinery', locationPref: 'auto', requiredTools: ['router'], dependsOn: [], partIds: ['pm'], done: false },
+            { id: 'b_done', title: 'Measure mirror glass', phase: 'prep', locationPref: 'home', requiredTools: [], dependsOn: [], partIds: [], done: true },
+          ],
+        },
+      };
+
+      const comb = computeCombinedBuildPlan([projA, projB], [projA.id, projB.id], prof);
+      assert(comb.workshop.stepsByProject.length === 2, 'both projects contribute workshop steps');
+      assert(comb.homeGroups.some((g) => g.projectId === projA.id && g.steps.some((s) => s.id === 'qa_home')), 'home quick bullet appears in combined home group');
+      assert(comb.blockedSteps.some((s) => s.id === 'b_rt' && s.projectName === 'Mirror Frame'), 'blocked router step surfaced across projects');
+      assert(comb.completedSteps.some((s) => s.id === 'b_done'), 'completed step surfaced across projects');
+      assert(comb.summary.totalDoneSteps === 1, 'tracks total done steps across projects');
+      assert(comb.workshop.stepsByProject.every((g) => Boolean(g.sessionId)), 'includes sessionId for interactive packing toggles');
+    });
+
+    test('generateStarterBuildPlan focuses on post-cut assembly steps (no generic cut-list breakdown steps)', () => {
+      const proj = {
+        name: 'Mirror Frame Dado',
+        notes: 'Rout stopped dado 1/2" deep. Reinforce corners with L-braces and #8 x 3/4" screws. Leave Top Rail un-glued. Cushion with glazing tape.',
+        stocks: [
+          { id: 'sw', type: 'lumber', name: 'Milled Stile (Existing)', length: 1500, width: 88.9, thickness: 22.2, cost: 0 },
+          { id: 'sg', type: 'sheet', name: 'Existing Mirror Glass (Reference — Do Not Cut)', length: 1480, width: 470, thickness: 3.175, cost: 0 },
+        ],
+        parts: [
+          { id: 'ps', name: 'Stile', stockId: 'sw', length: 1471, width: 88.9, qty: 2, notes: 'Rout through-dado', colorIndex: 0 },
+          { id: 'pr', name: 'Rail', stockId: 'sw', length: 500, width: 88.9, qty: 2, notes: 'Rout stopped dado', colorIndex: 1 },
+          { id: 'pg', name: 'Mirror', stockId: 'sg', length: 1493, width: 477, qty: 1, notes: 'Reference only', colorIndex: 6 },
+        ],
+      };
+      const plan = generateStarterBuildPlan(proj);
+      assert(!plan.steps.some((s) => /^Table Saw Cuts/i.test(s.title) || /^Mill Rough Stock/i.test(s.title)), 'no generic cutlist or rough milling steps');
+      assert(plan.steps.some((s) => s.phase === 'prep' && /orientation/i.test(s.title)), 'starts with board prep & orientation');
+      assert(plan.steps.some((s) => s.requiredTools.includes('router')), 'includes router joinery step');
+      assert(plan.steps.some((s) => /fastener holes/i.test(s.title)), 'includes fastener hole prep step');
+      assert(plan.steps.some((s) => s.phase === 'glueup' && /un-glued/i.test(s.title)), 'detects removable un-glued cap rail');
+      assert(plan.steps.some((s) => /reinforce joints/i.test(s.title)), 'includes post-glue bracket/screw reinforcement step');
+      assert(plan.steps.some((s) => s.phase === 'install' && /glazing tape/i.test(s.notes)), 'includes glazing tape in insert install step');
+    });
+
+    test('generateStarterHardwareList computes glazing tape perimeter, parses screws, normalizes legacy strings, and aggregates across projects', () => {
+      // Legacy string normalization
+      const leg = normalizeHardwareItem('Heavy-duty D-ring hangers');
+      assert(leg && leg.id && leg.category === 'mounting' && leg.checked === false, 'normalizes legacy string to mounting item');
+
+      // Mirror frame fixture with 58 13/16" x 18 13/16" mirror (~1493.8 x 477.8 mm) -> perim ~3943 mm = 13 ft, +15% = 15 ft
+      const mirror = {
+        name: 'Mirror Frame',
+        notes: 'Use 4x inside corner L-braces, #8 × 3/4" screws, #8 × 2" screws, 3/16" wide router dado, and D-rings on stiles.',
+        stocks: [
+          { id: 'sw', type: 'lumber', name: 'Milled Frame (Existing)', length: 1550, width: 88.9, thickness: 22.2, cost: 0 },
+          { id: 'sg', type: 'sheet', name: 'Existing 1/8" Mirror Glass (Reference — Do Not Cut)', length: 1524, width: 508, thickness: 3.175, cost: 0 },
+        ],
+        parts: [
+          { id: 'ps', name: 'Stile', stockId: 'sw', length: 1471.6, width: 88.9, qty: 2, notes: 'Rout dado', colorIndex: 0 },
+          { id: 'pm', name: 'Mirror Glass', stockId: 'sg', length: 1493.8, width: 477.8, qty: 1, notes: 'Reference only', colorIndex: 6 },
+        ],
+      };
+      const hw = generateStarterHardwareList(mirror);
+      assert(hw.some((i) => i.category === 'hardware' && /L-brace/i.test(i.name)), 'includes L-braces');
+      assert(hw.some((i) => i.category === 'fasteners' && /3\/4"/.test(i.name)), 'parses #8 x 3/4" screws');
+      assert(hw.some((i) => i.category === 'fasteners' && /2"/.test(i.name)), 'parses #8 x 2" screws');
+      assert(hw.some((i) => i.category === 'tape' && /15'/.test(i.qty) && /13'/.test(i.qty)), 'calculates glazing tape perimeter (net 13 ft + 15% = 15 ft)');
+      assert(hw.some((i) => i.category === 'mounting' && /D-ring/i.test(i.name)), 'includes D-ring hangers');
+      assert(hw.some((i) => i.category === 'bits' && /3\/16"/.test(i.name)), 'extracts 3/16" router bit');
+      assert(hw.some((i) => i.category === 'bits' && /countersink/i.test(i.name)), 'includes countersink + clearance/pilot drill bits');
+
+      mirror.buildPlan = { version: 1, stockOrigin: { sw: 'home', sg: 'home' }, hardware: hw, steps: [], packedItems: {} };
+      const sample = createSampleProject();
+      const comb = computeCombinedBuildPlan([sample, mirror], [sample.id, mirror.id], createDefaultToolProfile());
+      assert(comb.summary.totalShoppingItems === sample.buildPlan.hardware.length + hw.length, 'aggregates shopping items across projects');
+    });
+
+    test('upsertProjectFromImport merges updated repo projects while preserving checkmarks, packing, and user-added bullets', () => {
+      const state = { projects: [] };
+      const v1 = parseImportedJson(JSON.stringify({
+        format: 'kerfcraft-project',
+        version: 1,
+        project: {
+          id: 'proj_sync_test',
+          name: 'Sync Test Frame',
+          updatedAt: '2026-12-30T08:00:00Z',
+          stocks: [{ id: 's1', type: 'lumber', name: 'Board', length: 1000, width: 88.9, thickness: 19, cost: 10 }],
+          parts: [{ id: 'p1', name: 'Stile', stockId: 's1', length: 900, width: 88.9, qty: 2 }],
+          buildPlan: {
+            version: 1,
+            stockOrigin: { s1: 'home' },
+            packedItems: { 'sess_workshop_1:p1': true },
+            steps: [
+              { id: 'st1', title: 'Prep & Orient', phase: 'prep', locationPref: 'home', requiredTools: [], dependsOn: [], partIds: ['p1'], done: true },
+              { id: 'st_user', title: 'Grab spare pencil', phase: 'prep', locationPref: 'home', requiredTools: [], dependsOn: [], partIds: [], done: false, userAdded: true },
+            ],
+            hardware: [
+              { id: 'hw1', name: 'Wood glue', qty: '1 bottle', category: 'consumables', checked: true },
+              { id: 'hw_user', name: 'Painter tape', qty: '1 roll', category: 'tape', checked: false, userAdded: true },
+            ],
+          },
+        },
+      }))[0];
+
+      const addRes = upsertProjectFromImport(state, v1);
+      assert(addRes.action === 'added' && state.projects.length === 1, 'initial import adds project');
+
+      const v2 = parseImportedJson(JSON.stringify({
+        format: 'kerfcraft-project',
+        version: 1,
+        project: {
+          id: 'proj_sync_test',
+          name: 'Sync Test Frame',
+          updatedAt: '2026-12-30T10:00:00Z',
+          stocks: [{ id: 's1', type: 'lumber', name: 'Board', length: 1000, width: 88.9, thickness: 19, cost: 10 }],
+          parts: [{ id: 'p1', name: 'Stile', stockId: 's1', length: 900, width: 88.9, qty: 2 }],
+          buildPlan: {
+            version: 1,
+            stockOrigin: { s1: 'workshop' },
+            packedItems: {},
+            steps: [
+              { id: 'st1', title: 'Prep & Orient', phase: 'prep', locationPref: 'home', requiredTools: [], dependsOn: [], partIds: ['p1'], done: false },
+              { id: 'st2', title: 'Glue-Up', phase: 'glueup', locationPref: 'auto', requiredTools: ['glue_clamps'], dependsOn: ['st1'], partIds: ['p1'], done: false },
+            ],
+            hardware: [
+              { id: 'hw1', name: 'Wood glue', qty: '1 bottle', category: 'consumables', checked: false },
+              { id: 'hw2', name: '#8 x 3/4" screws', qty: '1 box', category: 'fasteners', checked: false },
+            ],
+          },
+        },
+      }))[0];
+
+      const updRes = upsertProjectFromImport(state, v2, { mode: 'merge' });
+      assert(updRes.action === 'updated' && state.projects.length === 1, 're-import updates in place without duplicate');
+      const merged = state.projects[0];
+      assert(merged.buildPlan.steps.find((s) => s.id === 'st1').done === true, 'preserves step done flag');
+      assert(merged.buildPlan.steps.some((s) => s.id === 'st2'), 'adds new repo step');
+      assert(merged.buildPlan.steps.some((s) => s.id === 'st_user' && s.userAdded), 'preserves user-added quick bullet');
+      assert(merged.buildPlan.hardware.find((h) => h.id === 'hw1').checked === true, 'preserves bought shopping checkmark');
+      assert(merged.buildPlan.hardware.some((h) => h.id === 'hw2'), 'adds new repo shopping item');
+      assert(merged.buildPlan.hardware.some((h) => h.id === 'hw_user' && h.userAdded), 'preserves user-added shopping item');
+      assert(merged.buildPlan.packedItems['sess_workshop_1:p1'] === true, 'preserves packedItems');
     });
 
     await Promise.all(pendingTests);

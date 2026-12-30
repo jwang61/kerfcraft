@@ -1,0 +1,263 @@
+{
+  "format": "kerfcraft-project",
+  "version": 1,
+  "exportedAt": "2026-12-28T03:02:00.000Z",
+  "project": {
+    "id": "proj_queen_hb_4slat",
+    "name": "Minimal Queen Headboard — 4 Thin Slats + Seam Stiles",
+    "notes": "62\" W x 44\" H freestanding Queen headboard for a 27\" high mattress in front of an inlaid folding screen. Uses four single-layer (non-laminated) 3/4\" x 1-1/4\" x 59\" Ash horizontal slats spaced with uniform 3\" open gaps (70.6% open sightline above mattress), backed by two slim 3/4\" x 1-1/2\" vertical stiles aligned with the folding screen's panel hinge seams (~30-1/4\" center window, <1/16\" flex). Outer posts (1-1/2\" x 2-1/4\") and removable 15\" under-bed stabilizer feet laminate from 3/4\" x 2-1/4\" strips. Optimized for 10' 4/4 Ash boards (~8.5 BF total).",
+    "createdAt": "2026-12-28T03:02:00.000Z",
+    "updatedAt": "2026-12-28T03:02:00.000Z",
+    "settings": {
+      "unit": "in-frac",
+      "fractionPrecision": 16,
+      "kerf": 3.175,
+      "sheetTrim": 6.35,
+      "lumberEndTrim": 12.7,
+      "edgeBandingOveragePct": 10,
+      "edgeBandingCostPerFoot": 0.35
+    },
+    "stocks": [
+      {
+        "id": "stk_ash_225_10ft",
+        "type": "lumber",
+        "name": "4/4 Ash (milled 3/4\" x 2-1/4\" x 10')",
+        "length": 3048,
+        "width": 57.15,
+        "thickness": 19.05,
+        "cost": 20
+      },
+      {
+        "id": "stk_ash_125_10ft",
+        "type": "lumber",
+        "name": "4/4 Ash (milled 3/4\" x 1-1/4\" x 10')",
+        "length": 3048,
+        "width": 31.75,
+        "thickness": 19.05,
+        "cost": 12
+      },
+      {
+        "id": "stk_ash_150_8ft",
+        "type": "lumber",
+        "name": "4/4 Ash (milled 3/4\" x 1-1/2\" x 8')",
+        "length": 2438.4,
+        "width": 38.1,
+        "thickness": 19.05,
+        "cost": 10
+      },
+      {
+        "id": "stk_ref_mattress",
+        "type": "sheet",
+        "name": "Queen Mattress Top Stub (Reference — Do Not Cut)",
+        "length": 1524,
+        "width": 355.6,
+        "thickness": 304.8,
+        "cost": 0
+      }
+    ],
+    "parts": [
+      {
+        "id": "pt_post",
+        "name": "Vertical Post (Laminate Pair)",
+        "stockId": "stk_ash_225_10ft",
+        "length": 1117.6,
+        "width": 57.15,
+        "qty": 4,
+        "grainLocked": true,
+        "edgeBanding": {
+          "top": false,
+          "bottom": false,
+          "left": false,
+          "right": false
+        },
+        "notes": "Face-glue 2 strips per post (final 1-1/2\" W x 2-1/4\" D x 44\" H). Drill 3/8\" dowel holes on inner faces for the 4 slats + lower stretcher flush with front face.",
+        "colorIndex": 0
+      },
+      {
+        "id": "pt_foot",
+        "name": "Under-Bed Stabilizer Foot (Laminate Pair)",
+        "stockId": "stk_ash_225_10ft",
+        "length": 381,
+        "width": 57.15,
+        "qty": 4,
+        "grainLocked": true,
+        "edgeBanding": {
+          "top": false,
+          "bottom": false,
+          "left": false,
+          "right": false
+        },
+        "notes": "Face-glue 2 strips per foot (final 1-1/2\" W x 2-1/4\" H x 15\" L). Bolt to front of posts at floor level with 4\" steel corner braces + 1/4\"-20 threaded inserts so feet detach for moving.",
+        "colorIndex": 3
+      },
+      {
+        "id": "pt_stretcher",
+        "name": "Lower Hidden Stretcher (Single Layer)",
+        "stockId": "stk_ash_225_10ft",
+        "length": 1498.6,
+        "width": 57.15,
+        "qty": 1,
+        "grainLocked": true,
+        "edgeBanding": {
+          "top": false,
+          "bottom": false,
+          "left": false,
+          "right": false
+        },
+        "notes": "Single 3/4\" x 2-1/4\" x 59\" board mounted flush with front of posts at Y = 16\" (hidden behind 27\" mattress). Anchors bottom of seam-aligned vertical stiles.",
+        "colorIndex": 2
+      },
+      {
+        "id": "pt_slat",
+        "name": "Horizontal Backrest Slat (Single Layer)",
+        "stockId": "stk_ash_125_10ft",
+        "length": 1498.6,
+        "width": 31.75,
+        "qty": 4,
+        "grainLocked": true,
+        "edgeBanding": {
+          "top": false,
+          "bottom": false,
+          "left": false,
+          "right": false
+        },
+        "notes": "Single 3/4\" x 1-1/4\" x 59\" board (no lamination). Ease edges with 1/8\" roundover. Mounted flush with front of posts at Y = 30\", 34-1/4\", 38-1/2\", and 42-3/4\" (uniform 3\" gaps).",
+        "colorIndex": 1
+      },
+      {
+        "id": "pt_stile",
+        "name": "Seam-Aligned Vertical Stile (Single Layer)",
+        "stockId": "stk_ash_150_8ft",
+        "length": 711.2,
+        "width": 38.1,
+        "qty": 2,
+        "grainLocked": true,
+        "edgeBanding": {
+          "top": false,
+          "bottom": false,
+          "left": false,
+          "right": false
+        },
+        "notes": "Single 3/4\" W x 1-1/2\" D x 28\" H board (Y = 16\" to 44\"). Mounted directly behind the 4 slats & lower stretcher (Z = 0\" to 1-1/2\") aligned with your folding screen's left/right panel hinge seams (~±15-1/2\" from center). Screw through back of stile into each slat.",
+        "colorIndex": 4
+      },
+      {
+        "id": "pt_ref_mattress",
+        "name": "Queen Mattress (27\" Top — Reference)",
+        "stockId": "stk_ref_mattress",
+        "length": 1524,
+        "width": 355.6,
+        "qty": 1,
+        "grainLocked": true,
+        "edgeBanding": {
+          "top": false,
+          "bottom": false,
+          "left": false,
+          "right": false
+        },
+        "notes": "Reference only — Do Not Cut. Shows 60\" wide Queen mattress with top surface at 27\" height.",
+        "colorIndex": 6
+      }
+    ],
+    "assembly3d": {
+      "pt_post__1": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "orient": "L_Y_W_Z"
+      },
+      "pt_post__2": {
+        "x": 19.05,
+        "y": 0,
+        "z": 0,
+        "orient": "L_Y_W_Z"
+      },
+      "pt_post__3": {
+        "x": 1536.7,
+        "y": 0,
+        "z": 0,
+        "orient": "L_Y_W_Z"
+      },
+      "pt_post__4": {
+        "x": 1555.75,
+        "y": 0,
+        "z": 0,
+        "orient": "L_Y_W_Z"
+      },
+      "pt_foot__1": {
+        "x": 0,
+        "y": 0,
+        "z": 57.15,
+        "orient": "L_Z_W_Y"
+      },
+      "pt_foot__2": {
+        "x": 19.05,
+        "y": 0,
+        "z": 57.15,
+        "orient": "L_Z_W_Y"
+      },
+      "pt_foot__3": {
+        "x": 1536.7,
+        "y": 0,
+        "z": 57.15,
+        "orient": "L_Z_W_Y"
+      },
+      "pt_foot__4": {
+        "x": 1555.75,
+        "y": 0,
+        "z": 57.15,
+        "orient": "L_Z_W_Y"
+      },
+      "pt_stretcher__1": {
+        "x": 38.1,
+        "y": 406.4,
+        "z": 38.1,
+        "orient": "L_X_W_Y"
+      },
+      "pt_slat__1": {
+        "x": 38.1,
+        "y": 762,
+        "z": 38.1,
+        "orient": "L_X_W_Y"
+      },
+      "pt_slat__2": {
+        "x": 38.1,
+        "y": 869.95,
+        "z": 38.1,
+        "orient": "L_X_W_Y"
+      },
+      "pt_slat__3": {
+        "x": 38.1,
+        "y": 977.9,
+        "z": 38.1,
+        "orient": "L_X_W_Y"
+      },
+      "pt_slat__4": {
+        "x": 38.1,
+        "y": 1085.85,
+        "z": 38.1,
+        "orient": "L_X_W_Y"
+      },
+      "pt_stile__1": {
+        "x": 384.175,
+        "y": 406.4,
+        "z": 0,
+        "orient": "L_Y_W_Z"
+      },
+      "pt_stile__2": {
+        "x": 1171.575,
+        "y": 406.4,
+        "z": 0,
+        "orient": "L_Y_W_Z"
+      },
+      "pt_ref_mattress__1": {
+        "x": 25.4,
+        "y": 381,
+        "z": 69.85,
+        "orient": "L_X_W_Z"
+      }
+    },
+    "rulers3d": [],
+    "completedCuts": {}
+  }
+}

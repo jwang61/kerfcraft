@@ -20,6 +20,8 @@ import {
   createSampleProject,
   computeProjectPlan,
   parseImportedJson,
+  findMatchingProject,
+  upsertProjectFromImport,
   buildProjectExportPayload,
   buildAllProjectsBackupPayload,
   buildCsvExport,
@@ -166,12 +168,20 @@ function syncChrome(plan) {
     bShop.textContent = `${pct}%`;
   }
   if (bPlanner) {
-    if (proj.buildPlan?.steps?.length) {
-      const sched = computeBuildSchedule(proj, state.toolProfile);
-      bPlanner.textContent = `${sched.summary.doneSteps}/${sched.summary.totalSteps}`;
-    } else {
-      bPlanner.textContent = '—';
+    let doneTotal = 0;
+    let allTotal = 0;
+    for (const p of state.projects || []) {
+      const steps = p.buildPlan?.steps;
+      if (Array.isArray(steps) && steps.length > 0) {
+        allTotal += steps.length;
+        doneTotal += steps.filter((s) => s.done).length;
+      }
     }
+    if (Array.isArray(state.tripBullets)) {
+      allTotal += state.tripBullets.length;
+      doneTotal += state.tripBullets.filter((b) => b.done).length;
+    }
+    bPlanner.textContent = allTotal > 0 ? `${doneTotal}/${allTotal}` : '—';
   }
 
   // Unit pills
@@ -217,6 +227,7 @@ function render() {
       fmtDim,
       toggleWakeLock,
       isWakeLockActive: () => Boolean(wakeLockSentinel),
+      openSyncRepoModal,
     };
     mainEl.innerHTML = renderPlannerView(proj, state, plannerCtx);
     bindPlannerEvents(mainEl, proj, state, plannerCtx);
@@ -1885,7 +1896,8 @@ function renderExportView(proj, plan) {
         </p>
         <div style="font-size:11.5px; font-weight:700; text-transform:uppercase; color:var(--ink-muted); margin-bottom:6px;">Import</div>
         <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
-          <button class="btn btn-primary" id="btn-paste-json">📥 Import from Text (Link / Code / JSON)</button>
+          <button class="btn btn-primary" id="btn-sync-repo">🔄 Sync from Repo</button>
+          <button class="btn" id="btn-paste-json">📥 Import from Text (Link / Code / JSON)</button>
           <button class="btn" id="btn-import-json">📂 Import .json File</button>
         </div>
         <div style="font-size:11.5px; font-weight:700; text-transform:uppercase; color:var(--ink-muted); margin-bottom:6px;">Export & Share</div>
@@ -2013,14 +2025,22 @@ function openPasteImportModal() {
         jsonText = await decodeShareToken(raw);
       }
       const imported = parseImportedJson(jsonText);
-      state.projects.unshift(...imported);
-      state.activeProjectId = imported[0].id;
+      let added = 0;
+      let updated = 0;
+      let lastProj = null;
+      for (const imp of imported) {
+        const res = upsertProjectFromImport(state, imp, { mode: 'merge' });
+        lastProj = res.project;
+        if (res.action === 'updated') updated++;
+        else added++;
+      }
+      if (lastProj) state.activeProjectId = lastProj.id;
       layoutMaterialFilter = 'all';
       selected3dIds.clear();
       fitOnNext3dMount = true;
       closeModal();
       persistAndRender();
-      showToast(`Imported & saved ${imported.length} project${imported.length === 1 ? '' : 's'}!`);
+      showToast(`Imported: ${added} added, ${updated} updated (checkmarks preserved)`);
     } catch (err) {
       showToast(`Import failed: ${err.message}`);
     }
@@ -2029,6 +2049,7 @@ function openPasteImportModal() {
 
 function bindExportEvents(proj) {
   document.getElementById('btn-print-bom')?.addEventListener('click', () => window.print());
+  document.getElementById('btn-sync-repo')?.addEventListener('click', () => openSyncRepoModal());
 
   document.getElementById('btn-copy-share-link')?.addEventListener('click', () => copyProjectShareLink(proj));
 
@@ -2779,11 +2800,19 @@ jsonFileInput.addEventListener('change', async (e) => {
   try {
     const text = await file.text();
     const imported = parseImportedJson(text);
-    state.projects.unshift(...imported);
-    state.activeProjectId = imported[0].id;
+    let added = 0;
+    let updated = 0;
+    let lastProj = null;
+    for (const imp of imported) {
+      const res = upsertProjectFromImport(state, imp, { mode: 'merge' });
+      lastProj = res.project;
+      if (res.action === 'updated') updated++;
+      else added++;
+    }
+    if (lastProj) state.activeProjectId = lastProj.id;
     layoutMaterialFilter = 'all';
     persistAndRender();
-    showToast(`Imported ${imported.length} project${imported.length === 1 ? '' : 's'}`);
+    showToast(`Imported: ${added} added, ${updated} updated (checkmarks preserved)`);
   } catch (err) {
     showToast(`Import failed: ${err.message}`);
   }
@@ -2827,17 +2856,145 @@ async function checkHashImport() {
     const jsonText = await decodeShareToken(token);
     const imported = parseImportedJson(jsonText);
     if (imported.length > 0) {
-      state.projects.unshift(...imported);
-      state.activeProjectId = imported[0].id;
+      let added = 0;
+      let updated = 0;
+      let lastProj = null;
+      for (const imp of imported) {
+        const res = upsertProjectFromImport(state, imp, { mode: 'merge' });
+        lastProj = res.project;
+        if (res.action === 'updated') updated++;
+        else added++;
+      }
+      if (lastProj) state.activeProjectId = lastProj.id;
       layoutMaterialFilter = 'all';
       selected3dIds.clear();
       fitOnNext3dMount = true;
       history.replaceState(null, '', window.location.pathname + window.location.search);
       persistAndRender();
-      showToast(`Imported & saved "${imported[0].name}" from shared link!`);
+      showToast(`Shared link: ${added} added, ${updated} updated ("${lastProj.name}")`);
     }
   } catch (err) {
     showToast(`Could not load shared link: ${err.message}`);
+  }
+}
+
+async function openSyncRepoModal() {
+  openModal(`
+    <div class="modal-head">
+      <h2>🔄 Sync Projects from Repo</h2>
+      <button type="button" class="btn btn-icon" id="modal-close">✕</button>
+    </div>
+    <div class="modal-body" id="sync-repo-body">
+      <div class="transport-empty" style="padding:12px;">Loading <code>projects/index.json</code>…</div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn" id="modal-cancel">Cancel</button>
+      <button type="button" class="btn btn-primary" id="btn-do-sync" disabled>Sync Selected</button>
+    </div>
+  `);
+  document.getElementById('modal-close').onclick = closeModal;
+  document.getElementById('modal-cancel').onclick = closeModal;
+
+  const bodyEl = document.getElementById('sync-repo-body');
+  const syncBtn = document.getElementById('btn-do-sync');
+
+  try {
+    const resp = await fetch(`./projects/index.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status} — push projects/index.json first`);
+    const manifest = await resp.json();
+    const list = Array.isArray(manifest?.projects) ? manifest.projects : [];
+    if (list.length === 0) {
+      bodyEl.innerHTML = `<div class="transport-empty">No projects found in <code>projects/index.json</code>.</div>`;
+      return;
+    }
+
+    const rows = list.map((entry, idx) => {
+      const match = findMatchingProject(state.projects, { sourceId: entry.sourceId, name: entry.name });
+      let statusBadge = `<span class="pill pill-sheet">New</span>`;
+      let checked = true;
+      if (match) {
+        const repoTime = Date.parse(entry.updatedAt || '') || 0;
+        const localTime = Date.parse(match.updatedAt || '') || 0;
+        const repoHasNewPlan = entry.hasBuildPlan && !match.buildPlan?.steps?.length;
+        if (repoTime > localTime + 1000 || repoHasNewPlan) {
+          statusBadge = `<span class="pill pill-warn">Update</span>`;
+          checked = true;
+        } else {
+          statusBadge = `<span class="pill pill-muted">In App</span>`;
+          checked = false;
+        }
+      }
+      const meta = entry.hasBuildPlan
+        ? `${entry.stepCount} steps · ${entry.hardwareCount} shopping`
+        : `${entry.partsCount} parts · no build plan yet`;
+      return `
+        <label class="stock-origin-row" style="cursor:pointer;">
+          <div style="display:flex; align-items:flex-start; gap:8px; min-width:0;">
+            <input type="checkbox" data-sync-idx="${idx}" ${checked ? 'checked' : ''} style="margin-top:3px; accent-color:var(--accent);" />
+            <div style="min-width:0;">
+              <div style="font-size:13px; font-weight:700;">${esc(entry.name)}</div>
+              <div style="font-size:11.5px; color:var(--ink-muted);">${esc(meta)} · <code>${esc(entry.file)}</code></div>
+            </div>
+          </div>
+          ${statusBadge}
+        </label>`;
+    }).join('');
+
+    bodyEl.innerHTML = `
+      <p style="margin:0; font-size:13px; color:var(--ink-soft);">
+        Pulls verified <code>.kerfcraft.json</code> files from the repo. Updating an existing project <strong>preserves your checkmarks, packing checks, bought shopping items, and quick bullets</strong>.
+      </p>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <button type="button" class="btn btn-sm" id="btn-sync-select-all">Select All</button>
+        <button type="button" class="btn btn-sm" id="btn-sync-select-none">Select None</button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:6px; max-height:340px; overflow-y:auto;">${rows}</div>`;
+
+    syncBtn.disabled = false;
+    document.getElementById('btn-sync-select-all').onclick = () => {
+      bodyEl.querySelectorAll('[data-sync-idx]').forEach((cb) => { cb.checked = true; });
+    };
+    document.getElementById('btn-sync-select-none').onclick = () => {
+      bodyEl.querySelectorAll('[data-sync-idx]').forEach((cb) => { cb.checked = false; });
+    };
+
+    syncBtn.onclick = async () => {
+      const selected = [...bodyEl.querySelectorAll('[data-sync-idx]:checked')].map((cb) => list[Number(cb.dataset.syncIdx)]);
+      if (selected.length === 0) return showToast('Select at least one project');
+      syncBtn.disabled = true;
+      syncBtn.textContent = 'Syncing…';
+
+      let added = 0;
+      let updated = 0;
+      let failed = 0;
+      let lastProj = null;
+
+      for (const entry of selected) {
+        try {
+          const r = await fetch(`${entry.path}?t=${Date.now()}`, { cache: 'no-store' });
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          const text = await r.text();
+          const parsed = parseImportedJson(text);
+          for (const imp of parsed) {
+            const res = upsertProjectFromImport(state, imp, { mode: 'merge' });
+            lastProj = res.project;
+            if (res.action === 'updated') updated++;
+            else added++;
+          }
+        } catch (err) {
+          console.warn('Sync failed for', entry.file, err);
+          failed++;
+        }
+      }
+
+      if (lastProj) state.activeProjectId = lastProj.id;
+      layoutMaterialFilter = 'all';
+      closeModal();
+      persistAndRender();
+      showToast(`Synced: ${added} added, ${updated} updated${failed ? `, ${failed} failed` : ''}`);
+    };
+  } catch (err) {
+    bodyEl.innerHTML = `<div class="alert alert-warn" style="margin:0;">Could not load repo manifest: ${esc(err.message)}</div>`;
   }
 }
 

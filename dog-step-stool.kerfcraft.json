@@ -1,0 +1,119 @@
+{
+  "format": "kerfcraft-project",
+  "version": 1,
+  "exportedAt": "2026-12-03T20:50:00.000Z",
+  "project": {
+    "id": "proj_dogstool02",
+    "name": "Dog Step Stool — 1/2\" Baltic Birch (12\" × 12\" × 4\")",
+    "notes": "Simple 12\" square × 4\" tall step stool / paws-up platform in 1/2\" Baltic Birch plywood. All box and arch dimensions land on clean whole/half inches: 12\" top, 12\" and 11\" sides × 3 1/2\" tall. Bandsaw a centered 8\" wide × 1 1/2\" tall arc (~6\" radius / 12\" circle) along the bottom of all 4 sides — leaves identical 2\" visual corner feet on every face (2\" on Front/Back, 1 1/2\" + 1/2\" overlap on Left/Right) and a 2\" solid top apron.",
+    "createdAt": "2026-12-03T20:50:00.000Z",
+    "updatedAt": "2026-12-03T20:50:00.000Z",
+    "settings": {
+      "unit": "in-frac",
+      "fractionPrecision": 16,
+      "kerf": 3.175,
+      "sheetTrim": 6.35,
+      "lumberEndTrim": 12.7,
+      "edgeBandingOveragePct": 10,
+      "edgeBandingCostPerFoot": 0.35
+    },
+    "stocks": [
+      {
+        "id": "stk_ply12_2x2",
+        "type": "sheet",
+        "name": "1/2\" Baltic Birch (2×2 Panel / Offcut)",
+        "length": 609.6,
+        "width": 609.6,
+        "thickness": 12.7,
+        "cost": 18
+      }
+    ],
+    "parts": [
+      {
+        "id": "pt_stool_top",
+        "name": "Top Board",
+        "stockId": "stk_ply12_2x2",
+        "length": 304.8,
+        "width": 304.8,
+        "qty": 1,
+        "grainLocked": false,
+        "edgeBanding": {
+          "top": false,
+          "bottom": false,
+          "left": false,
+          "right": false
+        },
+        "notes": "12\" × 12\" flush top (1/2\" thick); ease edges 1/8\" and add non-slip mat/grip on top",
+        "colorIndex": 0
+      },
+      {
+        "id": "pt_stool_fb",
+        "name": "Front / Back Side",
+        "stockId": "stk_ply12_2x2",
+        "length": 304.8,
+        "width": 88.9,
+        "qty": 2,
+        "grainLocked": true,
+        "edgeBanding": {
+          "top": false,
+          "bottom": false,
+          "left": false,
+          "right": false
+        },
+        "notes": "12\" × 3 1/2\"; centered bandsaw arc 8\" wide × 1 1/2\" tall (~6\" radius) leaves 2\" feet and 2\" solid top apron",
+        "colorIndex": 1
+      },
+      {
+        "id": "pt_stool_lr",
+        "name": "Left / Right Side",
+        "stockId": "stk_ply12_2x2",
+        "length": 279.4,
+        "width": 88.9,
+        "qty": 2,
+        "grainLocked": true,
+        "edgeBanding": {
+          "top": false,
+          "bottom": false,
+          "left": false,
+          "right": false
+        },
+        "notes": "11\" × 3 1/2\" (fits between Front/Back); same centered 8\" × 1 1/2\" arc (1 1/2\" + 1/2\" overlap = 2\" matching corner feet)",
+        "colorIndex": 2
+      }
+    ],
+    "assembly3d": {
+      "pt_stool_top__1": {
+        "x": 0,
+        "y": 88.9,
+        "z": 0,
+        "orient": "L_X_W_Z"
+      },
+      "pt_stool_fb__1": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "orient": "L_X_W_Y"
+      },
+      "pt_stool_fb__2": {
+        "x": 0,
+        "y": 0,
+        "z": 292.1,
+        "orient": "L_X_W_Y"
+      },
+      "pt_stool_lr__1": {
+        "x": 0,
+        "y": 0,
+        "z": 12.7,
+        "orient": "L_Z_W_Y"
+      },
+      "pt_stool_lr__2": {
+        "x": 292.1,
+        "y": 0,
+        "z": 12.7,
+        "orient": "L_Z_W_Y"
+      }
+    },
+    "rulers3d": [],
+    "completedCuts": {}
+  }
+}

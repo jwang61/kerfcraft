@@ -1,0 +1,119 @@
+{
+  "format": "kerfcraft-project",
+  "version": 1,
+  "exportedAt": "2026-12-27T17:42:00.000Z",
+  "project": {
+    "id": "proj_plybasket01",
+    "name": "Open-Top Plywood Basket — 1/2\" Baltic Birch (24\" × 16\" × 15\")",
+    "notes": "Open-top rectangular storage basket in 1/2\" plywood (24\" W × 16\" D × 15\" H outer; 23\" × 15\" × 14 1/2\" interior). Chosen 15\" height fits all 5 panels cleanly on a single 4×4 half sheet (48\" × 48\") with 2 1/4\" to spare after perimeter trim (heights up to 16\" also fit on one 4×4 sheet). Bottom panel is inset flush inside all 4 walls so lifting loads act in shear on the glue/fasteners and bottom plies stay hidden. Optional carry handles: cut a centered 4 1/2\" × 1 1/2\" stadium slot (3/4\" end radii) 1 1/2\" down from the top edge on both Left/Right side panels. Glue + 1 1/4\" brad nails (or 1\" #6 screws), and ease all top edges with a 1/8\" roundover or sandpaper.",
+    "createdAt": "2026-12-27T17:42:00.000Z",
+    "updatedAt": "2026-12-27T17:42:00.000Z",
+    "settings": {
+      "unit": "in-frac",
+      "fractionPrecision": 16,
+      "kerf": 3.175,
+      "sheetTrim": 6.35,
+      "lumberEndTrim": 12.7,
+      "edgeBandingOveragePct": 10,
+      "edgeBandingCostPerFoot": 0.35
+    },
+    "stocks": [
+      {
+        "id": "stk_ply12_4x4",
+        "type": "sheet",
+        "name": "1/2\" Baltic Birch (4×4 Half Sheet)",
+        "length": 1219.2,
+        "width": 1219.2,
+        "thickness": 12.7,
+        "cost": 70
+      }
+    ],
+    "parts": [
+      {
+        "id": "pt_basket_fb",
+        "name": "Front / Back Panel",
+        "stockId": "stk_ply12_4x4",
+        "length": 609.6,
+        "width": 381,
+        "qty": 2,
+        "grainLocked": true,
+        "edgeBanding": {
+          "top": false,
+          "bottom": false,
+          "left": false,
+          "right": false
+        },
+        "notes": "24\" × 15\" (full outer width); wraps over the ends of the Left/Right sides and Bottom panel.",
+        "colorIndex": 0
+      },
+      {
+        "id": "pt_basket_lr",
+        "name": "Left / Right Side Panel",
+        "stockId": "stk_ply12_4x4",
+        "length": 381,
+        "width": 381,
+        "qty": 2,
+        "grainLocked": true,
+        "edgeBanding": {
+          "top": false,
+          "bottom": false,
+          "left": false,
+          "right": false
+        },
+        "notes": "15\" × 15\" (fits between Front & Back for 16\" outer depth). Optional: rout/jigsaw a 4 1/2\" × 1 1/2\" carry handle cutout centered 1 1/2\" from the top edge.",
+        "colorIndex": 1
+      },
+      {
+        "id": "pt_basket_bottom",
+        "name": "Bottom Panel (Inset)",
+        "stockId": "stk_ply12_4x4",
+        "length": 584.2,
+        "width": 381,
+        "qty": 1,
+        "grainLocked": false,
+        "edgeBanding": {
+          "top": false,
+          "bottom": false,
+          "left": false,
+          "right": false
+        },
+        "notes": "23\" × 15\" — sits flush inside all 4 walls for clean hidden edges and strong shear support when lifting.",
+        "colorIndex": 2
+      }
+    ],
+    "assembly3d": {
+      "pt_basket_fb__1": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "orient": "L_X_W_Y"
+      },
+      "pt_basket_fb__2": {
+        "x": 0,
+        "y": 0,
+        "z": 393.7,
+        "orient": "L_X_W_Y"
+      },
+      "pt_basket_lr__1": {
+        "x": 0,
+        "y": 0,
+        "z": 12.7,
+        "orient": "L_Z_W_Y"
+      },
+      "pt_basket_lr__2": {
+        "x": 596.9,
+        "y": 0,
+        "z": 12.7,
+        "orient": "L_Z_W_Y"
+      },
+      "pt_basket_bottom__1": {
+        "x": 12.7,
+        "y": 0,
+        "z": 12.7,
+        "orient": "L_X_W_Z"
+      }
+    },
+    "rulers3d": [],
+    "completedCuts": {}
+  }
+}

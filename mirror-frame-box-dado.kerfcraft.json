@@ -1,0 +1,137 @@
+{
+  "format": "kerfcraft-project",
+  "version": 1,
+  "exportedAt": "2026-12-28T01:26:00.000Z",
+  "project": {
+    "id": "proj_mirrorframe_box_dado01",
+    "name": "Deep Box Mirror Frame — Dadoed 3 1/2\" × 7/8\" (1/2\" Overlap for Cracked Corner)",
+    "notes": "Deep shadow-box mirror frame using existing milled 3 1/2\" × 7/8\" boards (61\" & 21\") with a 3/16\" (or 1/4\") wide × 1/2\" deep router dado placed 1\" from the back edge. The 1/2\" dado gives 7/16\" edge coverage all around (hiding the small cracked corner) while keeping a full 1\" deep hidden rear pocket behind the mirror. Outer frame: 59 11/16\" H × 19 11/16\" W × 3 1/2\" D; inside sightline: 57 15/16\" × 17 15/16\"; front shadow-box reveal: 2 5/16\" (2 1/4\" with 1/4\" dado). Butt joints match top/bottom caps: glue + screw Bottom Rail and Left/Right Stiles into a U-shape, apply 1/16\" (or 1/8\") foam glazing tape around the tapered 1/8\" mirror edge, slide the mirror in from the top, and fasten the Top Rail un-glued with 3× countersunk #8 × 2\" screws per corner (6× per rail, 12× total). Reinforce all 4 corners inside the 1\" rear pocket with 2\" × 5/8\" bent 90° inside corner L-braces using #8 × 3/4\" screws (recessed 3/16\" from back edge so zero metal hits the wall).",
+    "createdAt": "2026-12-28T01:26:00.000Z",
+    "updatedAt": "2026-12-28T01:26:00.000Z",
+    "settings": {
+      "unit": "in-frac",
+      "fractionPrecision": 16,
+      "kerf": 3.175,
+      "sheetTrim": 6.35,
+      "lumberEndTrim": 0,
+      "edgeBandingOveragePct": 10,
+      "edgeBandingCostPerFoot": 0.35
+    },
+    "stocks": [
+      {
+        "id": "stk_milled_long",
+        "type": "lumber",
+        "name": "Milled Stile Board — 61\" × 3 1/2\" × 7/8\" (Existing)",
+        "length": 1549.4,
+        "width": 88.9,
+        "thickness": 22.225,
+        "cost": 0
+      },
+      {
+        "id": "stk_milled_short",
+        "type": "lumber",
+        "name": "Milled Rail Board — 21\" × 3 1/2\" × 7/8\" (Existing)",
+        "length": 533.4,
+        "width": 88.9,
+        "thickness": 22.225,
+        "cost": 0
+      },
+      {
+        "id": "stk_mirror_ref",
+        "type": "sheet",
+        "name": "Existing 1/8\" Tapered Mirror Glass (Reference — Do Not Cut)",
+        "length": 1524,
+        "width": 508,
+        "thickness": 3.175,
+        "cost": 0
+      }
+    ],
+    "parts": [
+      {
+        "id": "pt_box_stile",
+        "name": "Vertical Stile (Left / Right)",
+        "stockId": "stk_milled_long",
+        "length": 1471.6125,
+        "width": 88.9,
+        "qty": 2,
+        "grainLocked": true,
+        "edgeBanding": {
+          "top": false,
+          "bottom": false,
+          "left": false,
+          "right": false
+        },
+        "notes": "57 15/16\" × 3 1/2\" × 7/8\" (trim 3 1/16\" off 61\" board). Rout a 3/16\" wide × 1/2\" deep through-dado along the inside face, positioned 1\" forward from the back edge.",
+        "colorIndex": 0
+      },
+      {
+        "id": "pt_box_rail",
+        "name": "Horizontal Rail (Top / Bottom Cap)",
+        "stockId": "stk_milled_short",
+        "length": 500.0625,
+        "width": 88.9,
+        "qty": 2,
+        "grainLocked": true,
+        "edgeBanding": {
+          "top": false,
+          "bottom": false,
+          "left": false,
+          "right": false
+        },
+        "notes": "19 11/16\" × 3 1/2\" × 7/8\" (trim 1 5/16\" off 21\" board). Rout a 3/16\" (or 1/4\") wide × 1/2\" deep stopped dado 1\" from the back edge, stopping 3/8\" from each end. Fasten into stiles with 3× countersunk #8 × 2\" screws per corner (6× per rail, 12× total; leave Top Rail un-glued so mirror stays removable).",
+        "colorIndex": 1
+      },
+      {
+        "id": "pt_mirror_glass",
+        "name": "Mirror Glass 1/8\" Tapered (Reference)",
+        "stockId": "stk_mirror_ref",
+        "length": 1493.8375,
+        "width": 477.8375,
+        "qty": 1,
+        "grainLocked": true,
+        "edgeBanding": {
+          "top": false,
+          "bottom": false,
+          "left": false,
+          "right": false
+        },
+        "notes": "58 13/16\" × 18 13/16\" × 1/8\" tapered mirror. Overlaps 7/16\" into each 1/2\" deep dado (covers cracked corner) with 1/16\" expansion gap per edge. Cushion tapered edge with 1/16\" adhesive foam glazing tape.",
+        "colorIndex": 6
+      }
+    ],
+    "assembly3d": {
+      "pt_box_rail__1": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "orient": "L_X_W_Z"
+      },
+      "pt_box_rail__2": {
+        "x": 0,
+        "y": 1493.8375,
+        "z": 0,
+        "orient": "L_X_W_Z"
+      },
+      "pt_box_stile__1": {
+        "x": 0,
+        "y": 22.225,
+        "z": 0,
+        "orient": "L_Y_W_Z"
+      },
+      "pt_box_stile__2": {
+        "x": 477.8375,
+        "y": 22.225,
+        "z": 0,
+        "orient": "L_Y_W_Z"
+      },
+      "pt_mirror_glass__1": {
+        "x": 11.1125,
+        "y": 11.1125,
+        "z": 25.4,
+        "orient": "L_Y_W_X"
+      }
+    },
+    "rulers3d": [],
+    "completedCuts": {}
+  }
+}

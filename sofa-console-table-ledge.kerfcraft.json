@@ -1,0 +1,203 @@
+{
+  "format": "kerfcraft-project",
+  "version": 1,
+  "exportedAt": "2026-12-30T07:00:00.000Z",
+  "project": {
+    "id": "proj_sofaconsole01",
+    "name": "Behind-Sofa Console Table — Scaled Down (28\" H × 43\" W × 8\" D)",
+    "notes": "Scaled-down behind-the-sofa console table in 3/4\" × 8\" milled solid wood (all parts <= 43\", well under the 5' milling limit). Overall dims: 43\" W × 28\" H × 8\" D. Legs splay outward at 10° (5 1/2\" top overhang per side; 41 5/8\" outer stance at floor). Two 10° angled housing dadoes (1/4\" deep × 3/4\" wide) cut on the table saw on the underside of the tabletop (outer wall 5 1/2\" from each end). No dadoes in the legs: the 8\" tall vertical support piece is centered front-to-back on the legs (Z = 3 5/8\" to 4 3/8\"), spanning Y = 14\" to 22\" H, and fastened with glue + countersunk screws/dowels from the outside of the legs. The narrow 3 5/8\" deep main book ledge sits in front of the centered support piece (flush with front edge of legs) at Y = 15\"–15 3/4\" H — offset 1\" up from the bottom of the vertical support piece (6 1/4\" backrest above ledge, 11 1/2\" clear book height below top) — screwed cleanly from behind the support piece + into the legs. Compact side book holders (2 1/2\" base + 1 1/2\" outer lip) attach to the outer leg faces at 15\" H (tucked cleanly inside the 43\" tabletop overhang). Stock yield: Main structure fits cleanly on just 2× 8' (96\") boards (Board 1: 43\" top + 28 1/8\" leg = 71 1/4\"; Board 2: 35 1/8\" support + 28 1/8\" leg = 63 3/8\"), plus a separate shelf/ledge board (uses ~40 1/4\" linear).",
+    "createdAt": "2026-12-27T19:45:00.000Z",
+    "updatedAt": "2026-12-30T07:00:00.000Z",
+    "settings": {
+      "unit": "in-frac",
+      "fractionPrecision": 16,
+      "kerf": 3.175,
+      "sheetTrim": 0,
+      "lumberEndTrim": 12.7,
+      "edgeBandingOveragePct": 10,
+      "edgeBandingCostPerFoot": 0.35
+    },
+    "stocks": [
+      {
+        "id": "stk_board_8x96",
+        "type": "sheet",
+        "name": "4/4 Main Structure Board — 3/4\" × 8\" × 8' (96\")",
+        "length": 2438.4,
+        "width": 203.2,
+        "thickness": 19.05,
+        "cost": 40
+      },
+      {
+        "id": "stk_shelf_8x96",
+        "type": "sheet",
+        "name": "4/4 Shelf / Book Ledge Board — 3/4\" × 8\" × 8' (96\")",
+        "length": 2438.4,
+        "width": 203.2,
+        "thickness": 19.05,
+        "cost": 40
+      }
+    ],
+    "parts": [
+      {
+        "id": "pt_top",
+        "name": "Tabletop",
+        "stockId": "stk_board_8x96",
+        "length": 1092.2,
+        "width": 203.2,
+        "qty": 1,
+        "grainLocked": true,
+        "edgeBanding": {
+          "top": false,
+          "bottom": false,
+          "left": false,
+          "right": false
+        },
+        "notes": "43\" × 8\" × 3/4\". Cut two 1/4\" deep × 3/4\" wide dadoes on underside on the table saw with single blade tilted 10° (outer wall 5 1/2\" from each end, sloping inward toward center as depth increases).",
+        "colorIndex": 0
+      },
+      {
+        "id": "pt_leg",
+        "name": "Splayed Leg (Left / Right)",
+        "stockId": "stk_board_8x96",
+        "length": 714.375,
+        "width": 203.2,
+        "qty": 2,
+        "grainLocked": true,
+        "edgeBanding": {
+          "top": false,
+          "bottom": false,
+          "left": false,
+          "right": false
+        },
+        "notes": "28 1/8\" blank (27 15/16\" face-to-face) × 8\" × 3/4\". Parallel 10° bevel cuts on both ends. No dadoes required on legs; top end seats 1/4\" into tabletop dado for exact 28\" overall height.",
+        "colorIndex": 1
+      },
+      {
+        "id": "pt_support",
+        "name": "Vertical Support Piece (Centered Backrest / Stretcher)",
+        "stockId": "stk_board_8x96",
+        "length": 892.175,
+        "width": 203.2,
+        "qty": 1,
+        "grainLocked": true,
+        "edgeBanding": {
+          "top": false,
+          "bottom": false,
+          "left": false,
+          "right": false
+        },
+        "notes": "35 1/8\" bottom edge, 32 5/16\" top edge × 8\" × 3/4\" (isosceles trapezoid: both ends mitered 10° inward). Centered front-to-back on the 8\" legs (3 5/8\" in front, 3 5/8\" behind), spanning Y = 14\" to 22\" H (drops 1\" below the front book ledge for a clean reveal). Fasten to legs with glue + countersunk screws (plugged) or 3/8\" dowels.",
+        "colorIndex": 3
+      },
+      {
+        "id": "pt_shelf",
+        "name": "Main Book Ledge (Narrow Front Shelf)",
+        "stockId": "stk_shelf_8x96",
+        "length": 884.2375,
+        "width": 92.075,
+        "qty": 1,
+        "grainLocked": true,
+        "edgeBanding": {
+          "top": false,
+          "bottom": false,
+          "left": false,
+          "right": false
+        },
+        "notes": "34 13/16\" bottom face (34 1/2\" top face) × 3 5/8\" × 3/4\" (ripped from half of an 8\" board; both ends beveled 10° inward). Sits flush with front edge of legs (Z = 4 3/8\" to 8\") at Y = 15\"–15 3/4\" H, offset 1\" up from bottom of centered support (6 1/4\" backrest above ledge, 11 1/2\" clear book height below top). Screw cleanly from behind the support piece + pocket/countersunk screws at legs.",
+        "colorIndex": 2
+      },
+      {
+        "id": "pt_side_ledge",
+        "name": "Side Book Holder Base (Left / Right)",
+        "stockId": "stk_shelf_8x96",
+        "length": 63.5,
+        "width": 203.2,
+        "qty": 2,
+        "grainLocked": true,
+        "edgeBanding": {
+          "top": false,
+          "bottom": false,
+          "left": false,
+          "right": false
+        },
+        "notes": "2 1/2\" bottom face (2 3/8\" top face) × 8\" × 3/4\". Inner end beveled 10° to mate flush against outer face of leg at 15\"–15 3/4\" H; outer end 90° square. Glue + pocket screws underneath (or screws from inside leg).",
+        "colorIndex": 4
+      },
+      {
+        "id": "pt_side_lip",
+        "name": "Side Book Holder Lip (Left / Right)",
+        "stockId": "stk_shelf_8x96",
+        "length": 203.2,
+        "width": 38.1,
+        "qty": 2,
+        "grainLocked": true,
+        "edgeBanding": {
+          "top": false,
+          "bottom": false,
+          "left": false,
+          "right": false
+        },
+        "notes": "8\" × 1 1/2\" × 3/4\" (rip both from offcut of narrow shelf board). Glue + brad-nail flush to bottom of outer end of side base (3/4\" retaining curb above base).",
+        "colorIndex": 5
+      }
+    ],
+    "assembly3d": {
+      "pt_top__1": {
+        "x": 0,
+        "y": 692.15,
+        "z": 0,
+        "orient": "L_X_W_Z"
+      },
+      "pt_leg__1": {
+        "x": 84.93125,
+        "y": 0,
+        "z": 0,
+        "orient": "L_Y_W_Z"
+      },
+      "pt_leg__2": {
+        "x": 988.21875,
+        "y": 0,
+        "z": 0,
+        "orient": "L_Y_W_Z"
+      },
+      "pt_support__1": {
+        "x": 100.0125,
+        "y": 355.6,
+        "z": 92.075,
+        "orient": "L_X_W_Y"
+      },
+      "pt_shelf__1": {
+        "x": 103.98125,
+        "y": 381.0,
+        "z": 111.125,
+        "orient": "L_X_W_Z"
+      },
+      "pt_side_ledge__1": {
+        "x": 21.43125,
+        "y": 381.0,
+        "z": 0,
+        "orient": "L_X_W_Z"
+      },
+      "pt_side_ledge__2": {
+        "x": 1007.26875,
+        "y": 381.0,
+        "z": 0,
+        "orient": "L_X_W_Z"
+      },
+      "pt_side_lip__1": {
+        "x": 2.38125,
+        "y": 381.0,
+        "z": 0,
+        "orient": "L_Z_W_Y"
+      },
+      "pt_side_lip__2": {
+        "x": 1070.76875,
+        "y": 381.0,
+        "z": 0,
+        "orient": "L_Z_W_Y"
+      }
+    },
+    "rulers3d": [],
+    "completedCuts": {}
+  }
+}

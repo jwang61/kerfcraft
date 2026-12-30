@@ -1,0 +1,84 @@
+{
+  "format": "kerfcraft-project",
+  "version": 1,
+  "exportedAt": "2026-12-27T19:36:00.000Z",
+  "project": {
+    "id": "proj_walnut_half",
+    "name": "Walnut Blocks — Half Cutlist (12 pcs)",
+    "notes": "Simple cutlist with half the pieces from reference photo: 4 pcs of 1\" x 1\" x 10\" and 8 pcs of 1\" x 3/4\" x 4-1/4\". All 12 parts yield easily from a single 5/4 walnut board (48\" x 6\", surfaced to 1\" thick) using two rip strips (1\" wide and 3/4\" wide), or from a 24\" x 6\" offcut.",
+    "createdAt": "2026-12-27T19:36:00.000Z",
+    "updatedAt": "2026-12-27T19:36:00.000Z",
+    "settings": {
+      "unit": "in-frac",
+      "fractionPrecision": 16,
+      "kerf": 3.175,
+      "sheetTrim": 6.35,
+      "lumberEndTrim": 12.7,
+      "edgeBandingOveragePct": 10,
+      "edgeBandingCostPerFoot": 0.35
+    },
+    "stocks": [
+      {
+        "id": "stk_walnut_5_4",
+        "type": "sheet",
+        "name": "5/4 Walnut Board (48\" × 6\", surfaced to 1\")",
+        "length": 1219.2,
+        "width": 152.4,
+        "thickness": 25.4,
+        "cost": 30
+      }
+    ],
+    "parts": [
+      {
+        "id": "pt_long",
+        "name": "Long Piece (1\" × 1\" × 10\")",
+        "stockId": "stk_walnut_5_4",
+        "length": 254,
+        "width": 25.4,
+        "qty": 4,
+        "grainLocked": true,
+        "edgeBanding": {
+          "top": false,
+          "bottom": false,
+          "left": false,
+          "right": false
+        },
+        "notes": "Rip 1\" wide strip from 1\" thick stock, then crosscut 4 pcs to 10\" (half of original 8).",
+        "colorIndex": 0
+      },
+      {
+        "id": "pt_short",
+        "name": "Short Piece (1\" × 3/4\" × 4-1/4\")",
+        "stockId": "stk_walnut_5_4",
+        "length": 107.95,
+        "width": 19.05,
+        "qty": 8,
+        "grainLocked": true,
+        "edgeBanding": {
+          "top": false,
+          "bottom": false,
+          "left": false,
+          "right": false
+        },
+        "notes": "Rip 3/4\" wide strip from 1\" thick stock, then crosscut 8 pcs to 4-1/4\" using a stop block (half of original 16).",
+        "colorIndex": 1
+      }
+    ],
+    "assembly3d": {
+      "pt_short__1": { "x": 0, "y": 0, "z": 0, "orient": "L_X_W_Y" },
+      "pt_short__2": { "x": 0, "y": 0, "z": 25.4, "orient": "L_X_W_Y" },
+      "pt_short__3": { "x": 0, "y": 0, "z": 50.8, "orient": "L_X_W_Y" },
+      "pt_short__4": { "x": 0, "y": 0, "z": 76.2, "orient": "L_X_W_Y" },
+      "pt_long__1": { "x": 133.35, "y": 0, "z": 0, "orient": "L_Z_W_X" },
+      "pt_long__2": { "x": 158.75, "y": 0, "z": 0, "orient": "L_Z_W_X" },
+      "pt_long__3": { "x": 184.15, "y": 0, "z": 0, "orient": "L_Z_W_X" },
+      "pt_long__4": { "x": 209.55, "y": 0, "z": 0, "orient": "L_Z_W_X" },
+      "pt_short__5": { "x": 260.35, "y": 0, "z": 0, "orient": "L_X_W_Y" },
+      "pt_short__6": { "x": 260.35, "y": 0, "z": 25.4, "orient": "L_X_W_Y" },
+      "pt_short__7": { "x": 260.35, "y": 0, "z": 50.8, "orient": "L_X_W_Y" },
+      "pt_short__8": { "x": 260.35, "y": 0, "z": 76.2, "orient": "L_X_W_Y" }
+    },
+    "rulers3d": [],
+    "completedCuts": {}
+  }
+}
