@@ -1,7 +1,7 @@
 {
   "format": "kerfcraft-index",
   "version": 1,
-  "generatedAt": "2026-12-30T16:01:49.695006Z",
+  "generatedAt": "2026-12-30T16:17:55.842113Z",
   "projects": [
     {
       "file": "couch-side-table.kerfcraft.json",
@@ -14,7 +14,7 @@
       "stocksCount": 4,
       "hasBuildPlan": true,
       "stepCount": 10,
-      "hardwareCount": 8
+      "hardwareCount": 7
     },
     {
       "file": "mirror-frame-box-dado.kerfcraft.json",
@@ -27,7 +27,7 @@
       "stocksCount": 3,
       "hasBuildPlan": true,
       "stepCount": 7,
-      "hardwareCount": 10
+      "hardwareCount": 7
     },
     {
       "file": "sapele-shelf.kerfcraft.json",
@@ -40,7 +40,7 @@
       "stocksCount": 1,
       "hasBuildPlan": true,
       "stepCount": 7,
-      "hardwareCount": 6
+      "hardwareCount": 5
     },
     {
       "file": "scrap-block-lamp.kerfcraft.json",

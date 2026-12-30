@@ -106,7 +106,7 @@ function renderShoppingQuickAdd(projects, activeProjectId, allowShared = true) {
     : '';
   return `
     <form class="hw-add-row no-print" id="hw-add-form">
-      <input type="text" class="input hw-add-name" id="hw-add-name" placeholder="+ Add hardware, fastener, tape, bit, or glue..." autocomplete="off" />
+      <input type="text" class="input hw-add-name" id="hw-add-name" placeholder="+ Add hardware, fastener, tape, or mounting item..." autocomplete="off" />
       <input type="text" class="input hw-add-qty" id="hw-add-qty" placeholder="Qty / pack" autocomplete="off" />
       <select class="select hw-add-cat" id="hw-add-cat" aria-label="Category">
         ${SHOPPING_CATEGORIES.map((c) => `<option value="${c.id}">${c.icon} ${esc(c.label)}</option>`).join('')}
@@ -158,13 +158,13 @@ function renderHardwareRow(item, opts = {}) {
 
 function renderShoppingCard(items, ctx) {
   const { projects, activeProj, allowShared = true, showProjectTag = false, hasCheckedShared = false } = ctx;
-  const total = items.length;
-  const bought = items.filter((it) => it.checked).length;
+  const visibleItems = items.filter((it) => SHOPPING_CAT_BY_ID.has(it.category));
+  const total = visibleItems.length;
+  const bought = visibleItems.filter((it) => it.checked).length;
 
   const grouped = new Map(SHOPPING_CATEGORIES.map((c) => [c.id, []]));
-  for (const it of items) {
-    const cid = SHOPPING_CAT_BY_ID.has(it.category) ? it.category : 'consumables';
-    grouped.get(cid).push(it);
+  for (const it of visibleItems) {
+    grouped.get(it.category).push(it);
   }
 
   const groupsHtml = SHOPPING_CATEGORIES.map((cat) => {
@@ -1743,7 +1743,7 @@ export function bindPlannerEvents(mainEl, proj, state, ctx) {
         id: item.id,
         text: item.name,
         qty: item.qty || '',
-        category: item.category || 'consumables',
+        category: item.category || 'hardware',
         note: item.note || '',
       };
       persistAndRender();
@@ -1760,7 +1760,7 @@ export function bindPlannerEvents(mainEl, proj, state, ctx) {
         id: item.id,
         text: item.name,
         qty: item.qty || '',
-        category: item.category || 'consumables',
+        category: item.category || 'hardware',
         note: item.note || '',
       };
       persistAndRender();
@@ -1773,7 +1773,7 @@ export function bindPlannerEvents(mainEl, proj, state, ctx) {
     const name = document.getElementById('hw-edit-name')?.value.trim();
     if (!name) return;
     const qty = document.getElementById('hw-edit-qty')?.value.trim() || '';
-    const category = document.getElementById('hw-edit-cat')?.value || 'consumables';
+    const category = document.getElementById('hw-edit-cat')?.value || 'hardware';
     const note = document.getElementById('hw-edit-note')?.value.trim() || '';
     if (inlineEdit.kind === 'shared_hw') {
       const item = ensureSharedShopping(state).find((x) => x.id === inlineEdit.id);

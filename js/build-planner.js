@@ -41,8 +41,6 @@ export const SHOPPING_CATEGORIES = [
   { id: 'fasteners',   label: 'Fasteners & Screws',   icon: '🔩' },
   { id: 'tape',        label: 'Tape & Cushioning',    icon: '📏' },
   { id: 'mounting',    label: 'Wall / Mounting',      icon: '🪝' },
-  { id: 'bits',        label: 'Bits & Drill Prep',    icon: '⚙️' },
-  { id: 'consumables', label: 'Glue, Sanding & Finish', icon: '🧴' },
 ];
 
 export const SHOPPING_CAT_BY_ID = new Map(SHOPPING_CATEGORIES.map((c) => [c.id, c]));
@@ -51,10 +49,8 @@ export function inferHardwareCategory(name = '') {
   const s = String(name);
   if (/glazing|foam tape|cushion|felt pad|edge band/i.test(s)) return 'tape';
   if (/d-ring|french cleat|anchor|snap toggle|hanger|wall|mount/i.test(s)) return 'mounting';
-  if (/bit|countersink|drill|forstner|blade|edge guide/i.test(s)) return 'bits';
   if (/screw|dowel|bolt|nut|washer|pin|nail|fastener|plug/i.test(s)) return 'fasteners';
-  if (/brace|bracket|clip|hinge|slide|knob|pull|glide/i.test(s)) return 'hardware';
-  return 'consumables';
+  return 'hardware';
 }
 
 export function normalizeHardwareItem(item) {

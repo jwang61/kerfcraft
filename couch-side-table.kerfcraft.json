@@ -345,14 +345,6 @@
           "category": "tools",
           "note": "3/32\" pilot prevents splitting 1/2\" (~12mm) Baltic Birch edges; 5/64\" pilot for #5 SOSS screws; 3/8\" chisel to square SOSS flange corners.",
           "checked": false
-        },
-        {
-          "id": "hw_consumables",
-          "name": "Wood Glue (Titebond II/III), 5-min Epoxy, Blue Tape, 120/180/220 Sandpaper, Satin Wipe-On Poly or Hardwax Oil",
-          "qty": "As needed",
-          "category": "consumables",
-          "note": "Pre-finish Birch trough interior before glue-up; finish both top and bottom faces of lids equally.",
-          "checked": false
         }
       ],
       "packedItems": {},

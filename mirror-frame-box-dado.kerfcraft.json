@@ -196,30 +196,6 @@
           "category": "tape",
           "note": "Bottom two back corners to keep frame plumb and protect wall paint.",
           "checked": false
-        },
-        {
-          "id": "hw_router_bit",
-          "name": "1/4\" (stiffer, recommended) or 3/16\" Straight/Spiral Upcut Router Bit + Edge Guide",
-          "qty": "1",
-          "category": "bits",
-          "note": "For 1/2\" deep dadoes cut in 4 shallow 1/8\" passes (1\" from back edge).",
-          "checked": false
-        },
-        {
-          "id": "hw_drill_bits",
-          "name": "Drill & Countersink Bits (#8 countersink, 11/64\", 7/64\", 5/64\")",
-          "qty": "1 set",
-          "category": "bits",
-          "note": "11/64\" clearance hole in rails (#8), 7/64\" hardwood pilot (#8), 5/64\" hardwood pilot (#6).",
-          "checked": false
-        },
-        {
-          "id": "hw_glue_finish",
-          "name": "Wood Glue (Titebond II/III), 120–220 Grit Sandpaper & Wood Finish",
-          "qty": "Shop stock",
-          "category": "consumables",
-          "note": "Glue bottom corners ONLY (leave Top Rail un-glued). Finish ALL faces equally (including back rim & 1\" pocket) to prevent cupping.",
-          "checked": false
         }
       ],
       "steps": [
