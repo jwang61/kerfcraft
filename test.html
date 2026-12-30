@@ -43,12 +43,11 @@
     import {
       createDefaultToolProfile,
       evaluateStepEligibility,
-      generateStarterBuildPlan,
+      createEmptyBuildPlan,
       computeBuildSchedule,
       computeCombinedWorkshopTrip,
       computeCombinedBuildPlan,
       normalizeHardwareItem,
-      generateStarterHardwareList,
     } from './js/build-planner.js';
 
     const results = [];
@@ -498,7 +497,17 @@
           { id: 'p_glass', name: 'Mirror Glass 1/8" (Reference)', stockId: 's_glass', length: 1493.8, width: 477.8, qty: 1, notes: 'Reference only', colorIndex: 6 },
         ],
       };
-      mirrorProj.buildPlan = generateStarterBuildPlan(mirrorProj);
+      mirrorProj.buildPlan = {
+        version: 1,
+        stockOrigin: { s_wood: 'home', s_glass: 'home' },
+        hardware: [],
+        packedItems: {},
+        steps: [
+          { id: 'ms_ts', title: 'Table saw through-dado', phase: 'joinery', locationPref: 'workshop', requiredTools: ['table_saw'], dependsOn: [], partIds: ['p_stile'], done: false },
+          { id: 'ms_rt', title: 'Rout stopped dado', phase: 'joinery', locationPref: 'auto', requiredTools: ['router'], dependsOn: ['ms_ts'], partIds: ['p_stile'], done: false },
+          { id: 'ms_in', title: 'Install mirror glass', phase: 'install', locationPref: 'home', requiredTools: ['drill', 'fasteners'], dependsOn: ['ms_rt'], partIds: ['p_glass', 'p_stile'], done: false },
+        ],
+      };
       const profile = createDefaultToolProfile();
       profile.home.trim_router = true; // unblock so we inspect full flow
       const sched = computeBuildSchedule(mirrorProj, profile);
@@ -508,8 +517,6 @@
       assert(ws1.transport.leaveAtHome.some((i) => i.id === 'p_glass'), 'reference mirror glass stays at home');
       assert(ws1.transport.bringHomeAfter.some((i) => i.id === 'p_stile'), 'stile brought back home after workshop');
 
-      // Verify router step was auto-detected
-      assert(mirrorProj.buildPlan.steps.some((s) => (s.requiredTools || []).includes('router')), 'auto-generated router step');
       // Verify blocked when trim router off
       const blockedSched = computeBuildSchedule(mirrorProj, createDefaultToolProfile());
       assert(blockedSched.summary.blockedCount >= 1, 'router step blocked with default profile');
@@ -543,7 +550,15 @@
         stocks: [{ id: 'sc', type: 'sheet', name: 'Milled 3/4" × 8" Board (Existing)', length: 2438.4, width: 203.2, thickness: 19.05, cost: 0 }],
         parts: [{ id: 'pt_top', name: 'Tabletop', stockId: 'sc', length: 1092.2, width: 203.2, qty: 1, notes: 'Cut 10° dadoes on table saw', colorIndex: 0 }],
       };
-      p2.buildPlan = generateStarterBuildPlan(p2);
+      p2.buildPlan = {
+        version: 1,
+        stockOrigin: { sc: 'home' },
+        hardware: [],
+        packedItems: {},
+        steps: [
+          { id: 'c_ts', title: 'Cut 10° dadoes on table saw', phase: 'joinery', locationPref: 'workshop', requiredTools: ['table_saw'], dependsOn: [], partIds: ['pt_top'], done: false },
+        ],
+      };
 
       const trip = computeCombinedWorkshopTrip([p1, p2], [p1.id, p2.id], createDefaultToolProfile());
       assert(trip.stepsByProject.length === 2, 'both projects included in combined trip');
@@ -602,61 +617,23 @@
       assert(comb.workshop.stepsByProject.every((g) => Boolean(g.sessionId)), 'includes sessionId for interactive packing toggles');
     });
 
-    test('generateStarterBuildPlan focuses on post-cut assembly steps (no generic cut-list breakdown steps)', () => {
-      const proj = {
-        name: 'Mirror Frame Dado',
-        notes: 'Rout stopped dado 1/2" deep. Reinforce corners with L-braces and #8 x 3/4" screws. Leave Top Rail un-glued. Cushion with glazing tape.',
-        stocks: [
-          { id: 'sw', type: 'lumber', name: 'Milled Stile (Existing)', length: 1500, width: 88.9, thickness: 22.2, cost: 0 },
-          { id: 'sg', type: 'sheet', name: 'Existing Mirror Glass (Reference — Do Not Cut)', length: 1480, width: 470, thickness: 3.175, cost: 0 },
-        ],
-        parts: [
-          { id: 'ps', name: 'Stile', stockId: 'sw', length: 1471, width: 88.9, qty: 2, notes: 'Rout through-dado', colorIndex: 0 },
-          { id: 'pr', name: 'Rail', stockId: 'sw', length: 500, width: 88.9, qty: 2, notes: 'Rout stopped dado', colorIndex: 1 },
-          { id: 'pg', name: 'Mirror', stockId: 'sg', length: 1493, width: 477, qty: 1, notes: 'Reference only', colorIndex: 6 },
-        ],
+    test('createEmptyBuildPlan creates blank manual plan shell, normalizeHardwareItem handles legacy strings, and shopping aggregates across projects', () => {
+      const mirror = {
+        name: 'Mirror Frame',
+        stocks: [{ id: 'sw', type: 'lumber', name: 'Milled Frame (Existing)', length: 1550, width: 88.9, thickness: 22.2, cost: 0 }],
+        parts: [{ id: 'ps', name: 'Stile', stockId: 'sw', length: 1471.6, width: 88.9, qty: 2 }],
       };
-      const plan = generateStarterBuildPlan(proj);
-      assert(!plan.steps.some((s) => /^Table Saw Cuts/i.test(s.title) || /^Mill Rough Stock/i.test(s.title)), 'no generic cutlist or rough milling steps');
-      assert(plan.steps.some((s) => s.phase === 'prep' && /orientation/i.test(s.title)), 'starts with board prep & orientation');
-      assert(plan.steps.some((s) => s.requiredTools.includes('router')), 'includes router joinery step');
-      assert(plan.steps.some((s) => /fastener holes/i.test(s.title)), 'includes fastener hole prep step');
-      assert(plan.steps.some((s) => s.phase === 'glueup' && /un-glued/i.test(s.title)), 'detects removable un-glued cap rail');
-      assert(plan.steps.some((s) => /reinforce joints/i.test(s.title)), 'includes post-glue bracket/screw reinforcement step');
-      assert(plan.steps.some((s) => s.phase === 'install' && /glazing tape/i.test(s.notes)), 'includes glazing tape in insert install step');
-    });
+      const emptyPlan = createEmptyBuildPlan(mirror);
+      assert(emptyPlan.steps.length === 0 && emptyPlan.hardware.length === 0 && emptyPlan.stockOrigin.sw === 'home', 'creates empty buildPlan shell with inferred stock origin');
 
-    test('generateStarterHardwareList computes glazing tape perimeter, parses screws, normalizes legacy strings, and aggregates across projects', () => {
-      // Legacy string normalization
       const leg = normalizeHardwareItem('Heavy-duty D-ring hangers');
       assert(leg && leg.id && leg.category === 'mounting' && leg.checked === false, 'normalizes legacy string to mounting item');
 
-      // Mirror frame fixture with 58 13/16" x 18 13/16" mirror (~1493.8 x 477.8 mm) -> perim ~3943 mm = 13 ft, +15% = 15 ft
-      const mirror = {
-        name: 'Mirror Frame',
-        notes: 'Use 4x inside corner L-braces, #8 × 3/4" screws, #8 × 2" screws, 3/16" wide router dado, and D-rings on stiles.',
-        stocks: [
-          { id: 'sw', type: 'lumber', name: 'Milled Frame (Existing)', length: 1550, width: 88.9, thickness: 22.2, cost: 0 },
-          { id: 'sg', type: 'sheet', name: 'Existing 1/8" Mirror Glass (Reference — Do Not Cut)', length: 1524, width: 508, thickness: 3.175, cost: 0 },
-        ],
-        parts: [
-          { id: 'ps', name: 'Stile', stockId: 'sw', length: 1471.6, width: 88.9, qty: 2, notes: 'Rout dado', colorIndex: 0 },
-          { id: 'pm', name: 'Mirror Glass', stockId: 'sg', length: 1493.8, width: 477.8, qty: 1, notes: 'Reference only', colorIndex: 6 },
-        ],
-      };
-      const hw = generateStarterHardwareList(mirror);
-      assert(hw.some((i) => i.category === 'hardware' && /L-brace/i.test(i.name)), 'includes L-braces');
-      assert(hw.some((i) => i.category === 'fasteners' && /3\/4"/.test(i.name)), 'parses #8 x 3/4" screws');
-      assert(hw.some((i) => i.category === 'fasteners' && /2"/.test(i.name)), 'parses #8 x 2" screws');
-      assert(hw.some((i) => i.category === 'tape' && /15'/.test(i.qty) && /13'/.test(i.qty)), 'calculates glazing tape perimeter (net 13 ft + 15% = 15 ft)');
-      assert(hw.some((i) => i.category === 'mounting' && /D-ring/i.test(i.name)), 'includes D-ring hangers');
-      assert(hw.some((i) => i.category === 'bits' && /3\/16"/.test(i.name)), 'extracts 3/16" router bit');
-      assert(hw.some((i) => i.category === 'bits' && /countersink/i.test(i.name)), 'includes countersink + clearance/pilot drill bits');
-
-      mirror.buildPlan = { version: 1, stockOrigin: { sw: 'home', sg: 'home' }, hardware: hw, steps: [], packedItems: {} };
+      emptyPlan.hardware.push(leg);
+      mirror.buildPlan = emptyPlan;
       const sample = createSampleProject();
       const comb = computeCombinedBuildPlan([sample, mirror], [sample.id, mirror.id], createDefaultToolProfile());
-      assert(comb.summary.totalShoppingItems === sample.buildPlan.hardware.length + hw.length, 'aggregates shopping items across projects');
+      assert(comb.summary.totalShoppingItems === sample.buildPlan.hardware.length + 1, 'aggregates shopping items across projects');
     });
 
     test('upsertProjectFromImport merges updated repo projects while preserving checkmarks, packing, and user-added bullets', () => {

@@ -13,11 +13,10 @@ import {
   SHOPPING_CATEGORIES,
   SHOPPING_CAT_BY_ID,
   normalizeHardwareItem,
-  generateStarterHardwareList,
   inferHardwareCategory,
   normalizeToolProfile,
   normalizeBuildPlan,
-  generateStarterBuildPlan,
+  createEmptyBuildPlan,
   computeBuildSchedule,
   computeCombinedBuildPlan,
   inferStockOrigin,
@@ -29,6 +28,8 @@ let plannerFilter = 'combined'; // 'combined' | 'workshop' | 'home' | 'packing' 
 let startLocation = 'home'; // 'home' | 'workshop' (for single-project timeline)
 let showCompleted = false;
 let multiSelectedIds = new Set();
+let expandedStepIds = new Set();
+let expandedBlockedIds = new Set();
 let inlineEdit = null; // { kind: 'step' | 'bullet' | 'hw' | 'shared_hw', projectId, id, text, loc, qty, category, note }
 
 function esc(str) {
@@ -59,7 +60,7 @@ function fmtPartDim(item, proj, fmtDim) {
 
 function ensurePlan(proj) {
   if (!proj.buildPlan || typeof proj.buildPlan !== 'object') {
-    proj.buildPlan = generateStarterBuildPlan(proj);
+    proj.buildPlan = createEmptyBuildPlan(proj);
   } else {
     proj.buildPlan = normalizeBuildPlan(proj.buildPlan, proj);
   }
@@ -192,14 +193,13 @@ function renderShoppingCard(items, ctx) {
         </div>
         <div style="display:flex; flex-wrap:wrap; gap:6px;" class="no-print">
           ${hasCheckedShared ? `<button type="button" class="btn btn-sm" id="btn-clear-shared-hw">Clear Checked Shared</button>` : ''}
-          <button type="button" class="btn btn-sm" id="btn-regen-hw" title="Generate store-ready list from active project notes &amp; reference parts">↻ Auto-Generate for ${esc(activeProj?.name || 'Project')}</button>
         </div>
       </div>
       <div class="quick-add-wrap">
         ${renderShoppingQuickAdd(projects, activeProj?.id, allowShared)}
       </div>
       <div class="card-body" style="padding:10px 14px 12px;">
-        ${groupsHtml || `<div class="transport-empty" style="padding:8px 4px;">No hardware or consumables listed yet. Add an item above or click <strong>Auto-Generate</strong>.</div>`}
+        ${groupsHtml || `<div class="transport-empty" style="padding:8px 4px;">No hardware or consumables listed yet. Add an item above or sync a project plan from the repo.</div>`}
       </div>
     </section>`;
 }
@@ -311,7 +311,7 @@ function renderInlineEditForm(editState, showAutoOption = true) {
     </form>`;
 }
 
-function renderSharedBulletRow(b) {
+function renderSharedBulletRow(b, showSharedTag = false) {
   const isEditing = inlineEdit && inlineEdit.kind === 'bullet' && inlineEdit.id === b.id;
   const locIcon = b.location === 'workshop' ? '🏭' : '🏠';
   return `
@@ -322,7 +322,7 @@ function renderSharedBulletRow(b) {
           ? renderInlineEditForm(inlineEdit, false)
           : `<div class="planner-step-head">
                <span class="shop-cut-name">${esc(b.text)}</span>
-               <span class="proj-tag proj-tag-shared">Shared</span>
+               ${showSharedTag ? `<span class="proj-tag proj-tag-shared">Shared</span>` : ''}
              </div>`}
       </div>
       ${isEditing ? '' : `
@@ -357,30 +357,40 @@ function renderStepRow(step, ctx) {
     ? (step.dependsOn || []).map((id) => stepById.get(id)).filter(Boolean)
     : [];
   const pendingDeps = !step.done ? deps.filter((d) => !d.done) : [];
+  const expandKey = `${proj.id}:${step.id}`;
+  const isExpanded = expandedStepIds.has(expandKey);
+  const hasDetails = !isSimple || Boolean(step.eligibility?.warning || step.cycleForced || step.notes || step.routerFallbackNote);
+
+  const detailsHtml = hasDetails && isExpanded ? `
+    <div class="step-details">
+      <div class="planner-chip-row">
+        ${showProjectTag ? `<span class="proj-tag" title="${esc(proj.name)}">${esc(shortProjName(proj.name))}</span>` : ''}
+        ${!isSimple ? `<span class="phase-pill">${phase.icon} ${esc(phase.label)}</span>` : ''}
+        ${pendingDeps.length > 0 ? `<span class="phase-pill phase-wait">⏳ After prereq</span>` : ''}
+        ${step.overnightCure ? `<span class="phase-pill phase-overnight">🌙 Overnight</span>` : ''}
+        ${step.createsAssembly ? `<span class="phase-pill">📦 ${esc(step.createsAssembly)}</span>` : ''}
+        ${!isSimple ? renderToolPills(step.requiredTools, profile) : ''}
+      </div>
+      ${!isSimple ? renderPartSwatches(step.partIds, partById) : ''}
+      ${deps.length > 0 ? `<div class="planner-meta">After: ${esc(deps.map((d) => d.title).join(' · '))}</div>` : ''}
+      ${step.eligibility?.warning ? `<div class="planner-warn">⚠️ ${esc(step.eligibility.warning)}</div>` : ''}
+      ${step.cycleForced ? `<div class="planner-warn">⚠️ Dependency cycle detected — scheduled manually to break loop.</div>` : ''}
+      ${step.notes ? `<div class="planner-note">${esc(step.notes)}</div>` : ''}
+      ${step.routerFallbackNote ? `<div class="planner-fallback">💡 ${esc(step.routerFallbackNote)}</div>` : ''}
+    </div>` : '';
 
   return `
-    <div class="shop-cut-row planner-step-row ${isSimple ? 'planner-bullet-row' : ''} ${step.done ? 'is-done' : ''}" data-step-id="${esc(step.id)}">
+    <div class="shop-cut-row planner-step-row planner-bullet-row ${step.done ? 'is-done' : ''}" data-step-id="${esc(step.id)}">
       <button type="button" class="shop-check planner-check-btn" data-toggle-step="${esc(step.id)}" data-proj-id="${esc(proj.id)}" aria-label="${step.done ? 'Mark incomplete' : 'Mark complete'}">${step.done ? '✓' : ''}</button>
       <div class="shop-cut-info">
         ${isEditing
           ? renderInlineEditForm(inlineEdit, true)
-          : `
-            <div class="planner-step-head">
-              <span class="shop-cut-name">${esc(step.title)}</span>
-              ${showProjectTag ? `<span class="proj-tag" title="${esc(proj.name)}">${esc(shortProjName(proj.name))}</span>` : ''}
-              ${!isSimple ? `<span class="phase-pill">${phase.icon} ${esc(phase.label)}</span>` : ''}
-              ${pendingDeps.length > 0 && showProjectTag ? `<span class="phase-pill phase-wait">⏳ After prereq</span>` : ''}
-              ${step.overnightCure ? `<span class="phase-pill phase-overnight">🌙 Overnight</span>` : ''}
-              ${step.createsAssembly ? `<span class="phase-pill">📦 ${esc(step.createsAssembly)}</span>` : ''}
-            </div>
-            ${!isSimple ? `<div class="planner-chip-row">${renderToolPills(step.requiredTools, profile)}</div>` : ''}
-            ${!isSimple ? renderPartSwatches(step.partIds, partById) : ''}
-            ${deps.length > 0 ? `<div class="planner-meta">After: ${esc(deps.map((d) => d.title).join(' · '))}</div>` : ''}
-            ${step.eligibility?.warning ? `<div class="planner-warn">⚠️ ${esc(step.eligibility.warning)}</div>` : ''}
-            ${step.cycleForced ? `<div class="planner-warn">⚠️ Dependency cycle detected — scheduled manually to break loop.</div>` : ''}
-            ${step.notes ? `<div class="planner-note">${esc(step.notes)}</div>` : ''}
-            ${step.routerFallbackNote ? `<div class="planner-fallback">💡 ${esc(step.routerFallbackNote)}</div>` : ''}
-          `}
+          : hasDetails
+            ? `<button type="button" class="step-expand-btn" data-toggle-expand="${esc(expandKey)}" aria-expanded="${isExpanded ? 'true' : 'false'}">
+                 <span class="step-caret">${isExpanded ? '▾' : '▸'}</span>
+                 <span class="shop-cut-name">${esc(step.title)}</span>
+               </button>${detailsHtml}`
+            : `<div class="planner-step-head"><span class="shop-cut-name">${esc(step.title)}</span></div>`}
       </div>
       ${readonly || isEditing ? '' : `
       <div class="planner-step-actions no-print">
@@ -402,7 +412,7 @@ function renderTransportPanel(session, proj, fmtDim) {
   const packKey = (id) => `${session.id}:${id}`;
 
   const bringRows = t.bringFromHome.length === 0
-    ? `<div class="transport-empty">No pieces from home needed for this visit.</div>`
+    ? `<div class="transport-empty">No wood pieces from home needed for this visit.</div>`
     : t.bringFromHome.map((item) => {
         const key = packKey(item.id);
         const packed = Boolean(packedMap[key]);
@@ -416,40 +426,18 @@ function renderTransportPanel(session, proj, fmtDim) {
           </button>`;
       }).join('');
 
-  const carryRows = t.carryItems.map((ci) => {
-    const key = packKey(`carry:${ci}`);
-    const packed = Boolean(packedMap[key]);
-    return `
-      <button type="button" class="pack-row pack-row-carry ${packed ? 'is-packed' : ''}" data-toggle-pack="${esc(key)}" data-proj-id="${esc(proj.id)}">
-        <span class="pack-check">${packed ? '✓' : ''}</span>
-        <span class="pack-name">🎒 ${esc(ci)}</span>
-        <span class="pack-dim">Tool / Gear</span>
-      </button>`;
-  }).join('');
-
-  const pickupRows = t.onSiteOrPickup.length === 0
-    ? `<div class="transport-empty">None — everything needed is packed from home.</div>`
-    : t.onSiteOrPickup.map((item) => `
-        <div class="transport-item">
-          <span>${item.reason === 'overnight_pickup' ? '🌙' : '🛒'} <strong>${esc(item.name)}</strong></span>
-          <span class="transport-meta">${item.reason === 'overnight_pickup' ? 'Overnight rack pickup' : 'Buy / pull at shop'}</span>
-        </div>`).join('');
-
-  const leaveRows = t.leaveAtHome.length === 0
-    ? `<div class="transport-empty">Every project piece is needed on this visit.</div>`
-    : t.leaveAtHome.map((item) => `
-        <div class="transport-item">
-          <span>${item.isReference ? '🧊' : '🏠'} <strong>${esc(item.name)}</strong>${item.qty > 1 ? ` ×${item.qty}` : ''}</span>
-          <span class="transport-meta">${esc(item.reason || 'Not needed')}</span>
-        </div>`).join('');
-
-  const afterRows = t.bringHomeAfter.length === 0
-    ? `<div class="transport-empty">${t.leaveOvernight.length > 0 ? 'All active pieces stay on the overnight glue rack.' : 'Nothing to haul back home.'}</div>`
-    : t.bringHomeAfter.map((item) => `
-        <div class="transport-item">
-          <span>🚗 <strong>${esc(item.name)}</strong>${item.qty > 1 ? ` ×${item.qty}` : ''}</span>
-          <span class="transport-meta">${esc(fmtPartDim(item, proj, fmtDim))}</span>
-        </div>`).join('');
+  const hasPickups = t.onSiteOrPickup.length > 0;
+  const pickupBoxHtml = hasPickups ? `
+    <div class="transport-box">
+      <div class="transport-box-head"><span>🛒 On-Site / Overnight Pickups</span></div>
+      <div class="transport-list">
+        ${t.onSiteOrPickup.map((item) => `
+          <div class="transport-item">
+            <span>${item.reason === 'overnight_pickup' ? '🌙' : '🛒'} <strong>${esc(item.name)}</strong></span>
+            <span class="transport-meta">${item.reason === 'overnight_pickup' ? 'Overnight rack pickup' : 'Buy / pull at shop'}</span>
+          </div>`).join('')}
+      </div>
+    </div>` : '';
 
   const overnightBanner = t.leaveOvernight.length > 0
     ? `<div class="overnight-banner">
@@ -461,27 +449,15 @@ function renderTransportPanel(session, proj, fmtDim) {
   return `
     <div class="transport-panel">
       ${overnightBanner}
-      <div class="transport-grid">
+      <div class="transport-grid ${hasPickups ? '' : 'is-single'}">
         <div class="transport-box">
           <div class="transport-box-head">
-            <span>📦 Pack &amp; Bring from Home</span>
+            <span>📦 Bring from Home (${t.bringFromHome.length})</span>
             ${t.maxLengthMm > 0 ? `<span class="pill pill-sheet">Max ${esc(fmtDim(t.maxLengthMm, proj))}</span>` : ''}
           </div>
-          <div class="transport-list">${bringRows}${carryRows}</div>
+          <div class="transport-list">${bringRows}</div>
         </div>
-        <div class="transport-box">
-          <div class="transport-box-head"><span>🛒 On-Site / Pickup at Workshop</span></div>
-          <div class="transport-list">${pickupRows}</div>
-          <div class="transport-box-head" style="margin-top:10px; border-top:1px solid var(--border); padding-top:8px;"><span>🏠 Leave at Home</span></div>
-          <div class="transport-list">${leaveRows}</div>
-        </div>
-      </div>
-      <div class="transport-return">
-        <div class="transport-box-head">
-          <span>🚗 Bring Home After Visit</span>
-          <span style="font-size:11px; color:var(--ink-muted); font-weight:600;">No on-site storage</span>
-        </div>
-        <div class="transport-list transport-list-inline">${afterRows}</div>
+        ${pickupBoxHtml}
       </div>
     </div>`;
 }
@@ -489,10 +465,9 @@ function renderTransportPanel(session, proj, fmtDim) {
 function renderCombinedTransportPanel(ws, state, fmtDim) {
   const projById = new Map((state.projects || []).map((p) => [p.id, p]));
   const activeProj = projById.get(state.activeProjectId) || state.projects[0];
-  const packedShared = state.tripPackedCarry || {};
 
   const bringRows = ws.bringFromHome.length === 0
-    ? `<div class="transport-empty">No pieces from home needed for the selected projects.</div>`
+    ? `<div class="transport-empty">No wood pieces from home needed for the selected projects.</div>`
     : ws.bringFromHome.map((item) => {
         const p = projById.get(item.projectId);
         const key = `${item.sessionId || 'ws'}:${item.id}`;
@@ -507,40 +482,18 @@ function renderCombinedTransportPanel(ws, state, fmtDim) {
           </button>`;
       }).join('');
 
-  const carryRows = ws.carryItems.map((ci) => {
-    const key = `carry:${ci}`;
-    const packed = Boolean(packedShared[key]);
-    return `
-      <button type="button" class="pack-row pack-row-carry ${packed ? 'is-packed' : ''}" data-toggle-shared-pack="${esc(key)}">
-        <span class="pack-check">${packed ? '✓' : ''}</span>
-        <span class="pack-name">🎒 ${esc(ci)}</span>
-        <span class="pack-dim">Tool / Gear</span>
-      </button>`;
-  }).join('');
-
-  const pickupRows = ws.onSiteOrPickup.length === 0
-    ? `<div class="transport-empty">None — everything needed is packed from home.</div>`
-    : ws.onSiteOrPickup.map((item) => `
-        <div class="transport-item">
-          <span>${item.reason === 'overnight_pickup' ? '🌙' : '🛒'} <strong>${esc(item.name)}</strong> <span class="proj-tag" title="${esc(item.projectName)}">${esc(shortProjName(item.projectName))}</span></span>
-          <span class="transport-meta">${item.reason === 'overnight_pickup' ? 'Overnight pickup' : 'Buy / pull'}</span>
-        </div>`).join('');
-
-  const leaveRows = ws.leaveAtHome.length === 0
-    ? `<div class="transport-empty">Every piece in the selected projects is needed.</div>`
-    : ws.leaveAtHome.map((item) => `
-        <div class="transport-item">
-          <span>${item.isReference ? '🧊' : '🏠'} <strong>${esc(item.name)}</strong> <span class="proj-tag" title="${esc(item.projectName)}">${esc(shortProjName(item.projectName))}</span></span>
-          <span class="transport-meta">${esc(item.reason || '')}</span>
-        </div>`).join('');
-
-  const afterRows = ws.bringHomeAfter.length === 0
-    ? `<div class="transport-empty">${ws.leaveOvernight.length > 0 ? 'All active pieces left on overnight glue rack.' : 'Nothing to haul back.'}</div>`
-    : ws.bringHomeAfter.map((item) => `
-        <div class="transport-item">
-          <span>🚗 <strong>${esc(item.name)}</strong> <span class="proj-tag" title="${esc(item.projectName)}">${esc(shortProjName(item.projectName))}</span></span>
-          <span class="transport-meta">${esc(fmtPartDim(item, activeProj, fmtDim))}</span>
-        </div>`).join('');
+  const hasPickups = ws.onSiteOrPickup.length > 0;
+  const pickupBoxHtml = hasPickups ? `
+    <div class="transport-box">
+      <div class="transport-box-head"><span>🛒 On-Site / Overnight Pickups</span></div>
+      <div class="transport-list">
+        ${ws.onSiteOrPickup.map((item) => `
+          <div class="transport-item">
+            <span>${item.reason === 'overnight_pickup' ? '🌙' : '🛒'} <strong>${esc(item.name)}</strong> <span class="proj-tag" title="${esc(item.projectName)}">${esc(shortProjName(item.projectName))}</span></span>
+            <span class="transport-meta">${item.reason === 'overnight_pickup' ? 'Overnight pickup' : 'Buy / pull'}</span>
+          </div>`).join('')}
+      </div>
+    </div>` : '';
 
   const overnightBanner = ws.leaveOvernight.length > 0
     ? `<div class="overnight-banner">
@@ -552,27 +505,15 @@ function renderCombinedTransportPanel(ws, state, fmtDim) {
   return `
     <div class="transport-panel">
       ${overnightBanner}
-      <div class="transport-grid">
+      <div class="transport-grid ${hasPickups ? '' : 'is-single'}">
         <div class="transport-box">
           <div class="transport-box-head">
-            <span>📦 Pack &amp; Bring from Home (${ws.bringFromHome.length + ws.carryItems.length})</span>
+            <span>📦 Bring from Home (${ws.bringFromHome.length})</span>
             ${ws.maxLengthMm > 0 ? `<span class="pill pill-sheet">Max ${esc(fmtDim(ws.maxLengthMm, activeProj))}</span>` : ''}
           </div>
-          <div class="transport-list">${bringRows}${carryRows}</div>
+          <div class="transport-list">${bringRows}</div>
         </div>
-        <div class="transport-box">
-          <div class="transport-box-head"><span>🛒 On-Site / Overnight Pickups</span></div>
-          <div class="transport-list">${pickupRows}</div>
-          <div class="transport-box-head" style="margin-top:10px; border-top:1px solid var(--border); padding-top:8px;"><span>🏠 Leave at Home</span></div>
-          <div class="transport-list">${leaveRows}</div>
-        </div>
-      </div>
-      <div class="transport-return">
-        <div class="transport-box-head">
-          <span>🚗 Bring Home After Visit</span>
-          <span style="font-size:11px; color:var(--ink-muted); font-weight:600;">No on-site storage</span>
-        </div>
-        <div class="transport-list transport-list-inline">${afterRows}</div>
+        ${pickupBoxHtml}
       </div>
     </div>`;
 }
@@ -605,8 +546,6 @@ function renderCombinedView(activeProj, state, profile, fmtDim) {
   const totalAll = combined.summary.totalSteps + bullets.length;
   const pct = totalAll > 0 ? Math.round((totalDone / totalAll) * 100) : 0;
 
-  const missingPlanProjects = projects.filter((p) => multiSelectedIds.has(p.id) && !p.buildPlan?.steps?.length);
-
   const projectPickerHtml = `
     <div class="combined-proj-bar no-print">
       <div style="display:flex; align-items:center; gap:8px; width:100%; justify-content:space-between; flex-wrap:wrap;">
@@ -615,9 +554,6 @@ function renderCombinedView(activeProj, state, profile, fmtDim) {
           <button type="button" class="btn btn-sm" id="btn-sel-planned">With Plans</button>
           <button type="button" class="btn btn-sm" id="btn-sel-all">All</button>
           <button type="button" class="btn btn-sm" id="btn-sel-none">None</button>
-          ${missingPlanProjects.length > 0
-            ? `<button type="button" class="btn btn-sm btn-primary" id="btn-gen-missing-plans">✨ Auto-Plan ${missingPlanProjects.length} Missing</button>`
-            : ''}
         </div>
       </div>
       <div class="preset-chips" style="width:100%;">
@@ -663,18 +599,30 @@ function renderCombinedView(activeProj, state, profile, fmtDim) {
   const showShopping = plannerFilter === 'combined' || plannerFilter === 'shopping';
   const showChecklist = plannerFilter !== 'packing';
 
-  // Workshop card
-  const wsStepsHtml = [];
+  // Workshop card — grouped by project (no project tags on rows)
+  const wsGroupsHtml = [];
   for (const grp of combined.workshop.stepsByProject) {
     const p = projById.get(grp.projectId);
     if (!p) continue;
     const partById = new Map((p.parts || []).map((pt) => [pt.id, pt]));
     const stepById = new Map((p.buildPlan?.steps || []).map((st) => [st.id, st]));
-    for (const st of grp.steps) {
-      wsStepsHtml.push(renderStepRow(st, { proj: p, profile, partById, stepById, showProjectTag: true }));
-    }
+    wsGroupsHtml.push(`
+      <div class="planner-proj-group">
+        <div class="planner-proj-group-head" title="${esc(p.name)}">${esc(shortProjName(p.name))} <span class="transport-meta">(${grp.steps.length})</span></div>
+        <div class="shop-cut-list" style="padding:4px 0 6px;">
+          ${grp.steps.map((st) => renderStepRow(st, { proj: p, profile, partById, stepById, showProjectTag: false })).join('')}
+        </div>
+      </div>`);
   }
-  for (const b of wsShared) wsStepsHtml.push(renderSharedBulletRow(b));
+  if (wsShared.length > 0) {
+    wsGroupsHtml.push(`
+      <div class="planner-proj-group">
+        <div class="planner-proj-group-head">Shared / General <span class="transport-meta">(${wsShared.length})</span></div>
+        <div class="shop-cut-list" style="padding:4px 0 6px;">
+          ${wsShared.map((b) => renderSharedBulletRow(b)).join('')}
+        </div>
+      </div>`);
+  }
 
   const workshopCardHtml = showWorkshop ? `
     <section class="card session-card is-workshop">
@@ -692,25 +640,37 @@ function renderCombinedView(activeProj, state, profile, fmtDim) {
         <div class="quick-add-wrap">
           ${renderQuickAddBar('workshop', projects, activeProj?.id, true)}
         </div>
-        <div class="shop-cut-list">
-          ${wsStepsHtml.length > 0
-            ? wsStepsHtml.join('')
+        <div class="card-body" style="padding:10px 14px 12px;">
+          ${wsGroupsHtml.length > 0
+            ? wsGroupsHtml.join('')
             : `<div class="transport-empty" style="padding:10px 6px;">No workshop steps ready right now. Add a bullet above or generate a plan for a project.</div>`}
         </div>` : ''}
     </section>` : '';
 
-  // Home card
-  const homeStepsHtml = [];
+  // Home card — grouped by project (no project tags on rows)
+  const homeGroupsHtml = [];
   for (const grp of combined.homeGroups) {
     const p = projById.get(grp.projectId);
     if (!p) continue;
     const partById = new Map((p.parts || []).map((pt) => [pt.id, pt]));
     const stepById = new Map((p.buildPlan?.steps || []).map((st) => [st.id, st]));
-    for (const st of grp.steps) {
-      homeStepsHtml.push(renderStepRow(st, { proj: p, profile, partById, stepById, showProjectTag: true }));
-    }
+    homeGroupsHtml.push(`
+      <div class="planner-proj-group">
+        <div class="planner-proj-group-head" title="${esc(p.name)}">${esc(shortProjName(p.name))} <span class="transport-meta">(${grp.steps.length})</span></div>
+        <div class="shop-cut-list" style="padding:4px 0 6px;">
+          ${grp.steps.map((st) => renderStepRow(st, { proj: p, profile, partById, stepById, showProjectTag: false })).join('')}
+        </div>
+      </div>`);
   }
-  for (const b of homeShared) homeStepsHtml.push(renderSharedBulletRow(b));
+  if (homeShared.length > 0) {
+    homeGroupsHtml.push(`
+      <div class="planner-proj-group">
+        <div class="planner-proj-group-head">Shared / General <span class="transport-meta">(${homeShared.length})</span></div>
+        <div class="shop-cut-list" style="padding:4px 0 6px;">
+          ${homeShared.map((b) => renderSharedBulletRow(b)).join('')}
+        </div>
+      </div>`);
+  }
 
   const homeCardHtml = showHome ? `
     <section class="card session-card is-home">
@@ -723,14 +683,14 @@ function renderCombinedView(activeProj, state, profile, fmtDim) {
       <div class="quick-add-wrap">
         ${renderQuickAddBar('home', projects, activeProj?.id, true)}
       </div>
-      <div class="shop-cut-list">
-        ${homeStepsHtml.length > 0
-          ? homeStepsHtml.join('')
+      <div class="card-body" style="padding:10px 14px 12px;">
+        ${homeGroupsHtml.length > 0
+          ? homeGroupsHtml.join('')
           : `<div class="transport-empty" style="padding:10px 6px;">Nothing ready at home yet. Add a quick bullet above or finish prerequisite workshop cuts.</div>`}
       </div>
     </section>` : '';
 
-  // Blocked card across projects — show root tool-gated blockers prominently, collapse downstream waiting steps
+  // Blocked card across projects — details & tags hidden until clicked, grouped by project
   const rootBlocked = combined.blockedSteps.filter((st) => st.blockKind === 'blocked_tool');
   const depBlocked = combined.blockedSteps.filter((st) => st.blockKind !== 'blocked_tool');
   const displayBlocked = rootBlocked.length > 0 ? rootBlocked : combined.blockedSteps;
@@ -738,29 +698,37 @@ function renderCombinedView(activeProj, state, profile, fmtDim) {
   const blockedCardHtml = combined.blockedSteps.length > 0 && plannerFilter !== 'packing' && plannerFilter !== 'shopping' ? `
     <section class="card session-card is-blocked">
       <div class="card-header">
-        <h2 class="card-title">🚧 Blocked Across Projects (${rootBlocked.length || combined.blockedSteps.length} blocker${(rootBlocked.length || combined.blockedSteps.length) === 1 ? '' : 's'}${depBlocked.length > 0 ? ` · ${depBlocked.length} waiting` : ''})</h2>
+        <h2 class="card-title">🚧 Blocked Across Projects (${rootBlocked.length || combined.blockedSteps.length}${depBlocked.length > 0 ? ` · ${depBlocked.length} waiting` : ''})</h2>
         <div style="display:flex; flex-wrap:wrap; gap:6px;" class="no-print">
           ${!profile.home.trim_router ? `<button type="button" class="btn btn-sm" id="btn-whatif-trim">Try with Home Trim Router</button>` : ''}
           ${!profile.workshop.router ? `<button type="button" class="btn btn-sm" id="btn-whatif-cert">Mark Router Certified</button>` : ''}
         </div>
       </div>
-      <div class="shop-cut-list">
+      <div class="card-body" style="padding:10px 14px 12px;">
         ${displayBlocked.map((st) => {
           const downstream = depBlocked.filter((d) => d.projectId === st.projectId);
+          const bKey = `${st.projectId}:${st.id}`;
+          const isExp = expandedBlockedIds.has(bKey);
           return `
-            <div class="blocked-row">
-              <div class="shop-cut-info">
-                <div class="planner-step-head">
-                  <span class="shop-cut-name">${esc(st.title)}</span>
-                  <span class="proj-tag" title="${esc(st.projectName)}">${esc(shortProjName(st.projectName))}</span>
-                  <span class="pill pill-warn">Tool Gate</span>
+            <div class="planner-proj-group">
+              <div class="planner-proj-group-head" title="${esc(st.projectName)}">${esc(shortProjName(st.projectName))}</div>
+              <div class="blocked-row">
+                <div class="shop-cut-info">
+                  <button type="button" class="step-expand-btn" data-toggle-blocked="${esc(bKey)}" aria-expanded="${isExp ? 'true' : 'false'}">
+                    <span class="step-caret">${isExp ? '▾' : '▸'}</span>
+                    <span class="shop-cut-name">${esc(st.title)}</span>
+                  </button>
+                  ${isExp ? `
+                    <div class="step-details">
+                      <div class="planner-chip-row"><span class="pill pill-warn">Tool Gate</span></div>
+                      <div class="planner-warn" style="margin-top:4px;">${esc(st.blockReason)}</div>
+                      ${st.routerFallbackNote ? `<div class="planner-fallback">💡 ${esc(st.routerFallbackNote)}</div>` : ''}
+                      ${downstream.length > 0 ? `<div class="blocked-deps-summary"><strong>Holding back ${downstream.length} step${downstream.length === 1 ? '' : 's'}:</strong> ${esc(downstream.map((d) => d.title).join(' → '))}</div>` : ''}
+                    </div>` : ''}
                 </div>
-                <div class="planner-warn" style="margin-top:4px;">${esc(st.blockReason)}</div>
-                ${st.routerFallbackNote ? `<div class="planner-fallback">💡 ${esc(st.routerFallbackNote)}</div>` : ''}
-                ${downstream.length > 0 ? `<div class="blocked-deps-summary"><strong>Holding back ${downstream.length} step${downstream.length === 1 ? '' : 's'}:</strong> ${esc(downstream.map((d) => d.title).join(' → '))}</div>` : ''}
-              </div>
-              <div class="planner-step-actions no-print">
-                <button type="button" class="btn btn-sm" data-edit-step="${esc(st.id)}" data-proj-id="${esc(st.projectId)}">Edit</button>
+                <div class="planner-step-actions no-print">
+                  <button type="button" class="btn btn-sm" data-edit-step="${esc(st.id)}" data-proj-id="${esc(st.projectId)}">Edit</button>
+                </div>
               </div>
             </div>`;
         }).join('')}
@@ -776,7 +744,7 @@ function renderCombinedView(activeProj, state, profile, fmtDim) {
     const stepById = new Map((p.buildPlan?.steps || []).map((x) => [x.id, x]));
     completedRows.push(renderStepRow(st, { proj: p, profile, partById, stepById, showProjectTag: true }));
   }
-  for (const b of doneShared) completedRows.push(renderSharedBulletRow(b));
+  for (const b of doneShared) completedRows.push(renderSharedBulletRow(b, true));
 
   const completedHtml = `
     <section class="card no-print" style="margin-top:14px;">
@@ -861,10 +829,9 @@ function renderSingleProjectView(proj, profile, fmtDim) {
       <div class="card">
         <div class="empty-state">
           <p style="margin:0 0 6px; font-size:16px; font-weight:700; color:var(--ink);">No build plan for "${esc(proj.name)}" yet</p>
-          <p style="margin:0 0 16px;">Auto-generate post-cut assembly steps (orientation, joinery, routing, sanding, fastener prep, glue-up, finish, install) — initial cuts stay in Shop Mode.</p>
+          <p style="margin:0 0 16px;">Add steps manually below, or populate <code>project.buildPlan</code> in your assembly session and click <strong>🔄 Sync Repo</strong>.</p>
           <div style="display:flex; justify-content:center; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
-            <button type="button" class="btn btn-primary" id="btn-planner-autogen">✨ Auto-Generate Plan from Cutlist</button>
-            <button type="button" class="btn" id="btn-planner-add-empty">+ Add Structured Step</button>
+            <button type="button" class="btn btn-primary" id="btn-planner-add-empty">+ Add Structured Step</button>
           </div>
           <div style="max-width:560px; margin:0 auto;">
             ${renderQuickAddBar('home', [proj], proj.id, false)}
@@ -953,7 +920,6 @@ function renderSingleProjectView(proj, profile, fmtDim) {
         </button>
         <div style="display:flex; flex-wrap:wrap; gap:8px;">
           <button type="button" class="btn btn-sm" id="btn-planner-reset">↺ Reset Checks</button>
-          <button type="button" class="btn btn-sm" id="btn-planner-regen">↻ Regenerate from Cutlist</button>
         </div>
       </div>
       ${showCompleted ? `
@@ -1025,8 +991,8 @@ export function renderPlannerView(proj, state, ctx) {
         <button type="button" class="chip ${plannerFilter === 'shopping' ? 'is-active' : ''}" data-planner-filter="shopping">🛒 Shopping</button>
         <button type="button" class="chip ${plannerFilter === 'single' ? 'is-active' : ''}" data-planner-filter="single">📐 This Project</button>
       </div>
-      <div class="tool-seg-group" role="group" aria-label="What-If Tool Toggles">
-        <button type="button" class="chip ${profile.home.trim_router ? 'is-active' : ''}" id="btn-toggle-trim-router" title="What-if: turn on if you buy a trim router for home">
+      <div class="tool-seg-group" role="group" aria-label="Tool Toggles">
+        <button type="button" class="chip ${profile.home.trim_router ? 'is-active' : ''}" id="btn-toggle-trim-router" title="Turn on if you have a trim router at home">
           🌀 Home Trim Router: ${profile.home.trim_router ? 'ON' : 'OFF'}
         </button>
         <button type="button" class="chip ${profile.workshop.router ? 'is-active' : ''}" id="btn-toggle-ws-router" title="Toggle once you are certified on the workshop router">
@@ -1388,19 +1354,6 @@ export function bindPlannerEvents(mainEl, proj, state, ctx) {
   document.getElementById('btn-planner-add-step')?.addEventListener('click', () => openStepModal(null, proj, ctx));
   document.getElementById('btn-planner-add-empty')?.addEventListener('click', () => openStepModal(null, proj, ctx));
 
-  document.getElementById('btn-planner-autogen')?.addEventListener('click', () => {
-    proj.buildPlan = generateStarterBuildPlan(proj);
-    persistAndRender();
-    showToast(`Generated ${proj.buildPlan.steps.length} build steps from cutlist!`);
-  });
-
-  document.getElementById('btn-planner-regen')?.addEventListener('click', () => {
-    if (!confirm('Replace current build steps with a freshly auto-generated plan from the cutlist?')) return;
-    proj.buildPlan = generateStarterBuildPlan(proj);
-    persistAndRender();
-    showToast(`Regenerated ${proj.buildPlan.steps.length} build steps`);
-  });
-
   document.getElementById('btn-planner-reset')?.addEventListener('click', () => {
     if (!proj.buildPlan) return;
     if (!confirm('Uncheck all completed steps and packed items for this project?')) return;
@@ -1416,11 +1369,11 @@ export function bindPlannerEvents(mainEl, proj, state, ctx) {
     showToast('Cleared completed shared bullets');
   });
 
-  // Live What-If toggles
+  // Tool toggles
   const toggleTrimRouter = () => {
     state.toolProfile.home.trim_router = !state.toolProfile.home.trim_router;
     persistAndRender();
-    showToast(`Home Trim Router: ${state.toolProfile.home.trim_router ? 'ON (what-if)' : 'OFF'}`);
+    showToast(`Home Trim Router: ${state.toolProfile.home.trim_router ? 'ON' : 'OFF'}`);
   };
   document.getElementById('btn-toggle-trim-router')?.addEventListener('click', toggleTrimRouter);
   document.getElementById('btn-whatif-trim')?.addEventListener('click', toggleTrimRouter);
@@ -1460,6 +1413,25 @@ export function bindPlannerEvents(mainEl, proj, state, ctx) {
   document.getElementById('btn-toggle-completed')?.addEventListener('click', () => {
     showCompleted = !showCompleted;
     persistAndRender();
+  });
+
+  // Expand/collapse step details & tags
+  mainEl.querySelectorAll('[data-toggle-expand]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.toggleExpand;
+      if (expandedStepIds.has(key)) expandedStepIds.delete(key);
+      else expandedStepIds.add(key);
+      persistAndRender();
+    });
+  });
+
+  mainEl.querySelectorAll('[data-toggle-blocked]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.toggleBlocked;
+      if (expandedBlockedIds.has(key)) expandedBlockedIds.delete(key);
+      else expandedBlockedIds.add(key);
+      persistAndRender();
+    });
   });
 
   // Quick-add bullet forms (Workshop or Home)
@@ -1705,18 +1677,6 @@ export function bindPlannerEvents(mainEl, proj, state, ctx) {
     persistAndRender();
   });
 
-  document.getElementById('btn-gen-missing-plans')?.addEventListener('click', () => {
-    let count = 0;
-    for (const p of state.projects || []) {
-      if (multiSelectedIds.has(p.id) && !p.buildPlan?.steps?.length) {
-        p.buildPlan = generateStarterBuildPlan(p);
-        count++;
-      }
-    }
-    persistAndRender();
-    showToast(`Generated build plan for ${count} project${count === 1 ? '' : 's'}`);
-  });
-
   // ---- Shopping List Events ----
   document.getElementById('hw-add-form')?.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -1739,14 +1699,6 @@ export function bindPlannerEvents(mainEl, proj, state, ctx) {
       showToast(`Added to ${targetProj.name} shopping list`);
     }
     persistAndRender();
-  });
-
-  document.getElementById('btn-regen-hw')?.addEventListener('click', () => {
-    const plan = ensurePlan(proj);
-    if (plan.hardware?.length && !confirm(`Replace "${proj.name}" shopping list with an auto-generated hardware & consumables list?`)) return;
-    plan.hardware = generateStarterHardwareList(proj);
-    persistAndRender();
-    showToast(`Generated ${plan.hardware.length} shopping items`);
   });
 
   document.getElementById('btn-clear-shared-hw')?.addEventListener('click', () => {
