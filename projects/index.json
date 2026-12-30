@@ -1,8 +1,34 @@
 {
   "format": "kerfcraft-index",
   "version": 1,
-  "generatedAt": "2026-12-30T15:09:28.153068Z",
+  "generatedAt": "2026-12-30T15:19:54.107232Z",
   "projects": [
+    {
+      "file": "couch-side-table.kerfcraft.json",
+      "path": "./couch-side-table.kerfcraft.json",
+      "sourceId": "proj_couch_side_table_4in",
+      "name": "Couch Side Table \u2014 36\" \u00d7 4\" \u00d7 28\" (SOSS #100 Scoop Lids)",
+      "notes": "Narrow 36\" W \u00d7 4\" D \u00d7 28\" H couch-side console table trapped flush between wall and couch (7:1 height-to-depth \u2014 not freestanding). 1\" \u00d7 4\" Cherry legs (with 4-1/2\" \u00d7 3/4\" baseboar",
+      "updatedAt": "2026-12-30T15:20:00.000Z",
+      "partsCount": 8,
+      "stocksCount": 4,
+      "hasBuildPlan": true,
+      "stepCount": 10,
+      "hardwareCount": 8
+    },
+    {
+      "file": "mirror-frame-box-dado.kerfcraft.json",
+      "path": "./mirror-frame-box-dado.kerfcraft.json",
+      "sourceId": "proj_mirrorframe_box_dado01",
+      "name": "Deep Box Mirror Frame \u2014 Dadoed 3 1/2\" \u00d7 7/8\" (1/2\" Overlap for Cracked Corner)",
+      "notes": "Deep shadow-box mirror frame using existing milled 3 1/2\" \u00d7 7/8\" boards (61\" & 21\") with a 3/16\" (or 1/4\") wide \u00d7 1/2\" deep router dado placed 1\" from the back edge. The 1/2\" dado ",
+      "updatedAt": "2026-12-30T15:20:00.000Z",
+      "partsCount": 3,
+      "stocksCount": 3,
+      "hasBuildPlan": true,
+      "stepCount": 7,
+      "hardwareCount": 10
+    },
     {
       "file": "scrap-block-lamp.kerfcraft.json",
       "path": "./scrap-block-lamp.kerfcraft.json",
@@ -51,19 +77,6 @@
       "updatedAt": "2026-12-28T03:02:00.000Z",
       "partsCount": 6,
       "stocksCount": 4,
-      "hasBuildPlan": false,
-      "stepCount": 0,
-      "hardwareCount": 0
-    },
-    {
-      "file": "mirror-frame-box-dado.kerfcraft.json",
-      "path": "./mirror-frame-box-dado.kerfcraft.json",
-      "sourceId": "proj_mirrorframe_box_dado01",
-      "name": "Deep Box Mirror Frame \u2014 Dadoed 3 1/2\" \u00d7 7/8\" (1/2\" Overlap for Cracked Corner)",
-      "notes": "Deep shadow-box mirror frame using existing milled 3 1/2\" \u00d7 7/8\" boards (61\" & 21\") with a 3/16\" (or 1/4\") wide \u00d7 1/2\" deep router dado placed 1\" from the back edge. The 1/2\" dado ",
-      "updatedAt": "2026-12-28T01:26:00.000Z",
-      "partsCount": 3,
-      "stocksCount": 3,
       "hasBuildPlan": false,
       "stepCount": 0,
       "hardwareCount": 0

@@ -1,13 +1,13 @@
 {
   "format": "kerfcraft-project",
   "version": 1,
-  "exportedAt": "2026-12-28T01:26:00.000Z",
+  "exportedAt": "2026-12-30T15:20:00.000Z",
   "project": {
     "id": "proj_mirrorframe_box_dado01",
     "name": "Deep Box Mirror Frame — Dadoed 3 1/2\" × 7/8\" (1/2\" Overlap for Cracked Corner)",
     "notes": "Deep shadow-box mirror frame using existing milled 3 1/2\" × 7/8\" boards (61\" & 21\") with a 3/16\" (or 1/4\") wide × 1/2\" deep router dado placed 1\" from the back edge. The 1/2\" dado gives 7/16\" edge coverage all around (hiding the small cracked corner) while keeping a full 1\" deep hidden rear pocket behind the mirror. Outer frame: 59 11/16\" H × 19 11/16\" W × 3 1/2\" D; inside sightline: 57 15/16\" × 17 15/16\"; front shadow-box reveal: 2 5/16\" (2 1/4\" with 1/4\" dado). Butt joints match top/bottom caps: glue + screw Bottom Rail and Left/Right Stiles into a U-shape, apply 1/16\" (or 1/8\") foam glazing tape around the tapered 1/8\" mirror edge, slide the mirror in from the top, and fasten the Top Rail un-glued with 3× countersunk #8 × 2\" screws per corner (6× per rail, 12× total). Reinforce all 4 corners inside the 1\" rear pocket with 2\" × 5/8\" bent 90° inside corner L-braces using #8 × 3/4\" screws (recessed 3/16\" from back edge so zero metal hits the wall).",
     "createdAt": "2026-12-28T01:26:00.000Z",
-    "updatedAt": "2026-12-28T01:26:00.000Z",
+    "updatedAt": "2026-12-30T15:20:00.000Z",
     "settings": {
       "unit": "in-frac",
       "fractionPrecision": 16,
@@ -132,6 +132,204 @@
       }
     },
     "rulers3d": [],
-    "completedCuts": {}
+    "completedCuts": {},
+    "buildPlan": {
+      "version": 1,
+      "stockOrigin": {
+        "stk_milled_long": "home",
+        "stk_milled_short": "home",
+        "stk_mirror_ref": "home"
+      },
+      "hardware": [
+        {
+          "id": "hw_lbrace",
+          "name": "2\" × 5/8\" Bent 90° Inside Corner L-Braces (with stamped corner rib)",
+          "qty": "4 (1× 4-pack)",
+          "category": "hardware",
+          "note": "Home Depot: Everbilt 2\" Corner Brace | Lowe's: Hillman 2\" Corner Brace. Recessed 3/16\" inside the 1\" pocket behind mirror (zero wall contact).",
+          "checked": false
+        },
+        {
+          "id": "hw_lbrace_screws",
+          "name": "#8 × 3/4\" (or #6 × 3/4\") Flat-Head Wood Screws",
+          "qty": "16",
+          "category": "fasteners",
+          "note": "For the 4 inside L-braces. Do NOT exceed 3/4\" so tips stay ~3/16\" short of the 7/8\" outside show face.",
+          "checked": false
+        },
+        {
+          "id": "hw_cap_screws",
+          "name": "#8 × 2\" Flat-Head Wood Screws",
+          "qty": "12 (1× 25-pack)",
+          "category": "fasteners",
+          "note": "3 per corner countersunk through Top & Bottom cap rails into Vertical Stiles (6 per rail, 12 total).",
+          "checked": false
+        },
+        {
+          "id": "hw_foam_tape",
+          "name": "Closed-Cell Foam Glazing Tape (3/8\"–1/2\" wide)",
+          "qty": "1 roll (≥ 15 ft)",
+          "category": "tape",
+          "note": "Mirror perimeter is ~13 ft. Use 1/16\" thick for 3/16\" dado, or 1/8\" compressible tape for 1/4\" dado (cushions tapered edge & cracked corner).",
+          "checked": false
+        },
+        {
+          "id": "hw_drings",
+          "name": "Heavy-Duty D-Ring Hangers (2-hole strap, 40–50+ lb)",
+          "qty": "2 + 4× #6 × 3/4\" screws",
+          "category": "mounting",
+          "note": "Mount centered on uncut 7/8\" back rim of vertical stiles, 14\" down from top (stay ≤ 3/4\" screw length).",
+          "checked": false
+        },
+        {
+          "id": "hw_snaptoggles",
+          "name": "3/16\"-24 TOGGLER Snaptoggles (pan-head bolt) + #10 × 2 1/2\" Stud Screws",
+          "qty": "2 wall anchors",
+          "category": "mounting",
+          "note": "D-ring spacing (18 13/16\") ≠ 16\" OC studs, so at least one side lands in hollow 1/2\" drywall. Use Snaptoggle on hollow-drywall side; hang directly on both D-rings (skip wire).",
+          "checked": false
+        },
+        {
+          "id": "hw_bumpers",
+          "name": "Adhesive Felt or Clear Rubber Wall Bumpers (Optional)",
+          "qty": "2",
+          "category": "tape",
+          "note": "Bottom two back corners to keep frame plumb and protect wall paint.",
+          "checked": false
+        },
+        {
+          "id": "hw_router_bit",
+          "name": "1/4\" (stiffer, recommended) or 3/16\" Straight/Spiral Upcut Router Bit + Edge Guide",
+          "qty": "1",
+          "category": "bits",
+          "note": "For 1/2\" deep dadoes cut in 4 shallow 1/8\" passes (1\" from back edge).",
+          "checked": false
+        },
+        {
+          "id": "hw_drill_bits",
+          "name": "Drill & Countersink Bits (#8 countersink, 11/64\", 7/64\", 5/64\")",
+          "qty": "1 set",
+          "category": "bits",
+          "note": "11/64\" clearance hole in rails (#8), 7/64\" hardwood pilot (#8), 5/64\" hardwood pilot (#6).",
+          "checked": false
+        },
+        {
+          "id": "hw_glue_finish",
+          "name": "Wood Glue (Titebond II/III), 120–220 Grit Sandpaper & Wood Finish",
+          "qty": "Shop stock",
+          "category": "consumables",
+          "note": "Glue bottom corners ONLY (leave Top Rail un-glued). Finish ALL faces equally (including back rim & 1\" pocket) to prevent cupping.",
+          "checked": false
+        }
+      ],
+      "steps": [
+        {
+          "id": "step_1_prep_trim",
+          "title": "Inspect Boards, Orient Cupping & Trim to Final Length",
+          "phase": "cutting",
+          "locationPref": "workshop",
+          "requiredTools": ["miter_saw"],
+          "dependsOn": [],
+          "partIds": ["pt_box_stile", "pt_box_rail"],
+          "carryItems": [],
+          "overnightCure": false,
+          "createsAssembly": "",
+          "notes": "Verify mirror's cracked corner extends < 7/16\" inward. Orient any stile cupping with the concave (hollow) face inward and any slight side bow outward away from glass. Crosscut 2× Vertical Stiles to 57 15/16\" and 2× Horizontal Rails to 19 11/16\" (or 19 3/4\" if stiles bow noticeably). Label Back Edge & Inside Face on all 4 boards.",
+          "routerFallbackNote": "",
+          "done": false
+        },
+        {
+          "id": "step_2_rout_dados",
+          "title": "Rout 1/2\" Deep Dadoes Safely (4 Shallow 1/8\" Passes)",
+          "phase": "joinery",
+          "locationPref": "auto",
+          "requiredTools": ["router"],
+          "dependsOn": ["step_1_prep_trim"],
+          "partIds": ["pt_box_stile", "pt_box_rail"],
+          "carryItems": [],
+          "overnightCure": false,
+          "createsAssembly": "",
+          "notes": "Clamp each board flat on its 3 1/2\" face (inside face up) with guide set 1\" from the back edge. Cut in 4 shallow passes (1/8\" → 1/4\" → 3/8\" → 1/2\"), feeding against bit rotation and vacuuming dust between passes. Stiles: through-dado end-to-end. Rails: stopped dado stopping 3/8\" from each end so groove stays hidden on outside faces.",
+          "routerFallbackNote": "On a router table, clamp Start & Stop blocks 19 5/16\" from the bit edges for the stopped rail dadoes and hinge down from the far right end (never tip away from the fence).",
+          "done": false
+        },
+        {
+          "id": "step_3_drill_holes",
+          "title": "Drill Clearance & Pilot Holes (Using Screws as Clamps)",
+          "phase": "prep",
+          "locationPref": "home",
+          "requiredTools": ["drill"],
+          "dependsOn": ["step_2_rout_dados"],
+          "partIds": ["pt_box_stile", "pt_box_rail"],
+          "carryItems": [],
+          "overnightCure": false,
+          "createsAssembly": "",
+          "notes": "Mark 3 screw centers at each end of both rails (7/16\" from end, at 1 5/8\", 2 3/8\", and 3 1/8\" from back edge — all well ahead of the 1\" dado). Drill 11/64\" clearance holes through the rails and countersink flush so threads slip freely and pull joints tight. Dry-fit U-frame and Top Rail and transfer-drill 7/64\" pilot holes (1 1/4\" deep) into stile ends.",
+          "routerFallbackNote": "",
+          "done": false
+        },
+        {
+          "id": "step_4_glue_uframe",
+          "title": "Glue, Screw & Brace Bottom U-Frame",
+          "phase": "glueup",
+          "locationPref": "home",
+          "requiredTools": ["glue_clamps", "drill", "fasteners"],
+          "dependsOn": ["step_3_drill_holes"],
+          "partIds": ["pt_box_stile", "pt_box_rail"],
+          "carryItems": [],
+          "overnightCure": true,
+          "createsAssembly": "Glued U-Frame (Bottom Rail + Stiles)",
+          "notes": "Pre-size stile bottom end-grain with a thin glue coat (wait 2–3 min), apply fresh glue, hold square against a carpenter's square, and drive 3× #8 × 2\" screws per corner (center first). Wipe dado squeeze-out immediately. Lock 90° by tucking 2× 2\" × 5/8\" bent inside L-braces into the 1\" rear pocket (recessed 3/16\" from back edge) with 7/64\" pilot holes and #8 × 3/4\" screws. Confirm top inside width is 17 15/16\".",
+          "routerFallbackNote": "",
+          "done": false
+        },
+        {
+          "id": "step_5_sand_finish",
+          "title": "Sand & Finish All Faces Evenly",
+          "phase": "finish",
+          "locationPref": "home",
+          "requiredTools": ["orbital_sander", "hand_finish"],
+          "dependsOn": ["step_4_glue_uframe"],
+          "partIds": ["pt_box_stile", "pt_box_rail"],
+          "carryItems": [],
+          "overnightCure": true,
+          "createsAssembly": "",
+          "notes": "Sand all show faces and ease sharp front edges with 180–220 grit sandpaper. Apply wood finish equally to ALL faces — including the back rim and rear 1\" pocket — on both the U-frame and unattached Top Rail to prevent moisture-driven cupping. Let cure fully before handling glass.",
+          "routerFallbackNote": "",
+          "done": false
+        },
+        {
+          "id": "step_6_install_mirror",
+          "title": "Cushion Mirror, Slide In & Cap Top Rail (No Glue)",
+          "phase": "assembly",
+          "locationPref": "home",
+          "requiredTools": ["drill", "fasteners"],
+          "dependsOn": ["step_5_sand_finish"],
+          "partIds": ["pt_mirror_glass", "pt_box_rail"],
+          "carryItems": [],
+          "overnightCure": false,
+          "createsAssembly": "Completed Box Mirror Frame",
+          "notes": "Apply 1/16\" (or 1/8\") closed-cell foam glazing tape around the back perimeter of the tapered mirror (keep light, even cushioning around the cracked corner). Slide mirror down into the U-frame dadoes. Drop Top Rail on WITHOUT glue (keeps mirror replaceable), drive 6× #8 × 2\" top screws, and install the top 2× 2\" × 5/8\" inside L-braces recessed 3/16\" in the 1\" pocket with #8 × 3/4\" screws.",
+          "routerFallbackNote": "",
+          "done": false
+        },
+        {
+          "id": "step_7_mount_hang",
+          "title": "Mount D-Rings & Hang on Wall",
+          "phase": "install",
+          "locationPref": "home",
+          "requiredTools": ["drill", "fasteners"],
+          "dependsOn": ["step_6_install_mirror"],
+          "partIds": ["pt_box_stile"],
+          "carryItems": [],
+          "overnightCure": false,
+          "createsAssembly": "",
+          "notes": "Mount 2× heavy-duty D-rings centered on the uncut 7/8\" back rim of vertical stiles, 14\" down from top (5/64\" pilot holes, #6 × 3/4\" screws). Add optional felt/rubber bumpers on bottom back corners. Measure exact D-ring spacing (~18 13/16\" ≠ 16\" OC studs): hit one stud if possible (#10 × 2 1/2\" screw) and use a 3/16\"-24 TOGGLER Snaptoggle (pan-head bolt) on any hollow-drywall side. Hang directly on both D-rings.",
+          "routerFallbackNote": "",
+          "done": false
+        }
+      ],
+      "packedItems": {}
+    }
   }
 }
