@@ -1,7 +1,7 @@
 {
   "format": "kerfcraft-index",
   "version": 1,
-  "generatedAt": "2026-12-30T15:19:54.107232Z",
+  "generatedAt": "2026-12-30T15:20:54.869619Z",
   "projects": [
     {
       "file": "couch-side-table.kerfcraft.json",
@@ -28,6 +28,19 @@
       "hasBuildPlan": true,
       "stepCount": 7,
       "hardwareCount": 10
+    },
+    {
+      "file": "sapele-shelf.kerfcraft.json",
+      "path": "./sapele-shelf.kerfcraft.json",
+      "sourceId": "proj_sapele_shelf_15x25",
+      "name": "Sapele Wall Shelf \u2014 15\" \u00d7 25\" \u00d7 5/8\" (20\" OC Metal Studs)",
+      "notes": "Simple 25\" W \u00d7 15\" D \u00d7 5/8\" T Sapele wall shelf glued from two 7.5\" \u00d7 25\" \u00d7 5/8\" boards, with R 1\" rounded front corners, 1/8\" edge roundover (front & sides), and a centered 2\" mat",
+      "updatedAt": "2026-12-30T15:20:00.000Z",
+      "partsCount": 2,
+      "stocksCount": 1,
+      "hasBuildPlan": true,
+      "stepCount": 7,
+      "hardwareCount": 6
     },
     {
       "file": "scrap-block-lamp.kerfcraft.json",

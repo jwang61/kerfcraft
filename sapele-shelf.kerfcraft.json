@@ -1,0 +1,328 @@
+{
+  "format": "kerfcraft-project",
+  "version": 1,
+  "exportedAt": "2026-12-30T15:20:00.000Z",
+  "project": {
+    "id": "proj_sapele_shelf_15x25",
+    "name": "Sapele Wall Shelf — 15\" × 25\" × 5/8\" (20\" OC Metal Studs)",
+    "notes": "Simple 25\" W × 15\" D × 5/8\" T Sapele wall shelf glued from two 7.5\" × 25\" × 5/8\" boards, with R 1\" rounded front corners, 1/8\" edge roundover (front & sides), and a centered 2\" matte-black cable grommet (2-1/4\" from back edge, 1-1/4\" solid rear wood). Mounted on two 12\" × 8\" heavy-duty satin-black brackets at 20\" OC metal studs (2-1/2\" side overhangs, 3\" front recess) using 4× 1/4\"-20 Toggler Snaptoggles and 6× #8 × 1/2\" pan-head wood screws (3/8\" bite, 1/4\" safe margin below top show face). Rated safe load (4:1 SF): 95 lb uniform / 65 lb front-loaded.",
+    "createdAt": "2026-12-30T12:00:00.000Z",
+    "updatedAt": "2026-12-30T15:20:00.000Z",
+    "settings": {
+      "unit": "in-frac",
+      "fractionPrecision": 16,
+      "kerf": 3.175,
+      "sheetTrim": 0,
+      "lumberEndTrim": 12.7,
+      "edgeBandingOveragePct": 10,
+      "edgeBandingCostPerFoot": 0.35
+    },
+    "stocks": [
+      {
+        "id": "stk_sapele_58",
+        "type": "lumber",
+        "name": "4/4 Sapele — Milled to 5/8\" × 7-1/2\" (6' / 8' Board)",
+        "length": 1828.8,
+        "width": 190.5,
+        "thickness": 15.875,
+        "cost": 38,
+        "altLengths": [
+          {
+            "length": 2438.4,
+            "cost": 50
+          }
+        ]
+      }
+    ],
+    "parts": [
+      {
+        "id": "pt_front_board",
+        "name": "Front Shelf Board",
+        "stockId": "stk_sapele_58",
+        "length": 635,
+        "width": 190.5,
+        "qty": 1,
+        "grainLocked": true,
+        "edgeBanding": {
+          "top": false,
+          "bottom": false,
+          "left": false,
+          "right": false
+        },
+        "notes": "Edge-glue to Back Board (15\" total depth); shape R 1\" front corners (trace 2\" grommet underside barrel); rout 1/8\" roundover on front & side edges (top & bottom).",
+        "colorIndex": 0
+      },
+      {
+        "id": "pt_back_board",
+        "name": "Back Shelf Board",
+        "stockId": "stk_sapele_58",
+        "length": 635,
+        "width": 190.5,
+        "qty": 1,
+        "grainLocked": true,
+        "edgeBanding": {
+          "top": false,
+          "bottom": false,
+          "left": false,
+          "right": false
+        },
+        "notes": "Edge-glue to Front Board; cut 2\" cable grommet hole centered 12-1/2\" from ends & 2-1/4\" from back edge (1-1/4\" solid wood behind hole, 8-3/8\" clear to brackets); rout 1/8\" roundover on left & right side edges only (keep wall edge square).",
+        "colorIndex": 3
+      }
+    ],
+    "assembly3d": {
+      "pt_back_board__1": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "orient": "L_X_W_Z"
+      },
+      "pt_front_board__1": {
+        "x": 0,
+        "y": 0,
+        "z": 190.5,
+        "orient": "L_X_W_Z"
+      }
+    },
+    "rulers3d": [],
+    "completedCuts": {},
+    "buildPlan": {
+      "version": 1,
+      "stockOrigin": {
+        "stk_sapele_58": "home"
+      },
+      "hardware": [
+        {
+          "id": "hw_brackets",
+          "name": "12\" × 8\" Heavy-Duty Gusseted Steel Shelf Brackets (e.g., Everbilt Satin Black)",
+          "qty": "2× (1 pair)",
+          "category": "hardware",
+          "note": "Mount at 20\" OC metal studs (2-1/2\" side overhangs, 3\" front recess). Rated 300–500 lb/pair.",
+          "checked": false
+        },
+        {
+          "id": "hw_snaptoggles",
+          "name": "TOGGLER Snaptoggle BB 1/4\"-20 Metal-Stud Anchors w/ 2-1/2\" Machine Bolts",
+          "qty": "4 used (1 pack of 10)",
+          "category": "fasteners",
+          "note": "Requires 1/2\" drill bit. Steel channel locks behind metal stud flange + 1/2\" drywall (swap to 2\" bolts for shallow 1-5/8\" studs).",
+          "checked": false
+        },
+        {
+          "id": "hw_wood_screws",
+          "name": "#8 × 1/2\" Pan-Head Sheet-Metal / Wood Screws (Zinc or Black Oxide)",
+          "qty": "6 used (1 small pack)",
+          "category": "fasteners",
+          "note": "CRITICAL: Do NOT use 3/4\"–1\" bundled bracket screws on 5/8\" stock! #8 × 1/2\" through 1/8\" steel gives 3/8\" bite and 1/4\" safe margin below top face. Pre-drill 7/64\" pilot 3/8\" deep.",
+          "checked": false
+        },
+        {
+          "id": "hw_grommet",
+          "name": "2\" (50 mm) Matte-Black ABS Removable Slotted Desk Cable Grommet",
+          "qty": "1×",
+          "category": "hardware",
+          "note": "Requires 2\" bi-metal hole saw. Sleeve extends ~1/16\" cleanly below 5/8\" shelf.",
+          "checked": false
+        },
+        {
+          "id": "hw_bits",
+          "name": "Drill & Router Bits (1/8\" bearing roundover bit, 2\" hole saw, 1/2\" metal-capable bit, 7/64\" pilot bit)",
+          "qty": "1 set",
+          "category": "tools",
+          "note": "Wrap painter's tape depth flag on 7/64\" pilot bit at 3/8\" depth so you never drill through the 5/8\" shelf.",
+          "checked": false
+        },
+        {
+          "id": "hw_consumables",
+          "name": "Wood Glue (Titebond II/III), 120/150/180/220 Sandpaper, Hardwax Oil (Rubio/Osmo) or Wipe-On Poly, Painter's Tape",
+          "qty": "As needed",
+          "category": "consumables",
+          "note": "Seal BOTH top and bottom faces equally so 5/8\" solid Sapele stays dead flat.",
+          "checked": false
+        }
+      ],
+      "packedItems": {},
+      "steps": [
+        {
+          "id": "step_joint_and_glueup",
+          "title": "Joint Mating Edges & Edge-Glue 15\" × 25\" Sapele Panel",
+          "phase": "glueup",
+          "locationPref": "workshop",
+          "requiredTools": [
+            "jointer_planer",
+            "glue_clamps"
+          ],
+          "dependsOn": [],
+          "partIds": [
+            "pt_front_board",
+            "pt_back_board"
+          ],
+          "carryItems": [
+            "Front & Back Sapele Boards (2× 7.5\" × 25\" × 5/8\")",
+            "Titebond II/III glue",
+            "Tape-wrapped cauls & 3 bar/parallel clamps"
+          ],
+          "overnightCure": false,
+          "createsAssembly": "15\" × 25\" Sapele Shelf Panel",
+          "notes": "Joint the two 25\" mating edges dead square (zero daylight in dry clamp; note jointing pre-ripped 7.5\" stock removes ~1/16\"–1/8\", yielding ~14-7/8\" depth). Alternate growth rings (smile/frown) to minimize cupping. Glue both edges, align faces flush with cauls, clamp 2–4 hours, and scrape squeeze-out once rubbery (~45 min).",
+          "routerFallbackNote": "",
+          "done": false
+        },
+        {
+          "id": "step_round_front_corners",
+          "title": "Shape Rounded Front Corners (R = 1\")",
+          "phase": "cutting",
+          "locationPref": "workshop",
+          "requiredTools": [
+            "bandsaw",
+            "orbital_sander"
+          ],
+          "dependsOn": [
+            "step_joint_and_glueup"
+          ],
+          "partIds": [
+            "pt_front_board"
+          ],
+          "carryItems": [
+            "Glued Sapele Shelf Panel",
+            "2\" cable grommet (underside barrel) or 2\" hole saw for R 1\" template"
+          ],
+          "overnightCure": false,
+          "createsAssembly": "",
+          "notes": "Mark R 1\" on the two front corners by tracing the 2\" underside barrel of the grommet (or a 2\" hole saw — NOT the wider ~2-3/8\" top bezel). Rough-cut 1/16\" outside the line on the bandsaw or jigsaw, then sand cleanly to the line keeping the edge 90° square.",
+          "routerFallbackNote": "",
+          "done": false
+        },
+        {
+          "id": "step_edge_roundover",
+          "title": "Rout 1/8\" Edge Roundover (Front & Side Edges)",
+          "phase": "joinery",
+          "locationPref": "auto",
+          "requiredTools": [
+            "router"
+          ],
+          "dependsOn": [
+            "step_round_front_corners"
+          ],
+          "partIds": [
+            "pt_front_board",
+            "pt_back_board"
+          ],
+          "carryItems": [
+            "Sapele Shelf Panel",
+            "1/8\" bearing-guided roundover bit"
+          ],
+          "overnightCure": false,
+          "createsAssembly": "",
+          "notes": "Run a 1/8\" roundover bit along the front and both side edges (top and bottom faces). Leave the back wall-facing edge square (lightly ease with 220-grit sandpaper) so it meets the drywall with zero shadow gap.",
+          "routerFallbackNote": "Without a router: ease front and side edges evenly with a block plane or 120-grit sanding block.",
+          "done": false
+        },
+        {
+          "id": "step_grommet_hole",
+          "title": "Cut 2\" Cable Grommet Hole (2-1/4\" From Back Edge)",
+          "phase": "joinery",
+          "locationPref": "home",
+          "requiredTools": [
+            "drill"
+          ],
+          "dependsOn": [
+            "step_joint_and_glueup"
+          ],
+          "partIds": [
+            "pt_back_board"
+          ],
+          "carryItems": [
+            "2\" bi-metal hole saw",
+            "Scrap sacrificial backer board & clamps",
+            "2\" matte-black cable grommet"
+          ],
+          "overnightCure": false,
+          "createsAssembly": "",
+          "notes": "Mark center at 12-1/2\" from either end and 2-1/4\" from the back edge (leaves 1-1/4\" solid wood behind hole and 8-3/8\" clear to each bracket). Clamp a scrap backer underneath, drill halfway from the top, then finish from the underside using the pilot hole to prevent tearout. Test-fit the grommet.",
+          "routerFallbackNote": "",
+          "done": false
+        },
+        {
+          "id": "step_sand_and_finish",
+          "title": "Sand & Finish Both Faces Equally + Install Grommet",
+          "phase": "finish",
+          "locationPref": "home",
+          "requiredTools": [
+            "orbital_sander",
+            "hand_finish"
+          ],
+          "dependsOn": [
+            "step_edge_roundover",
+            "step_grommet_hole"
+          ],
+          "partIds": [
+            "pt_front_board",
+            "pt_back_board"
+          ],
+          "carryItems": [
+            "120/150/180/220 sandpaper",
+            "Hardwax oil or wipe-on poly",
+            "2\" matte-black cable grommet"
+          ],
+          "overnightCure": false,
+          "createsAssembly": "Finished Sapele Shelf",
+          "notes": "Sand 120 → 150 → 180 (stop at 180 for hardwax oil, 220 for poly). Apply finish to BOTH top and bottom faces and all edges so moisture exchange stays balanced and the 5/8\" solid panel stays dead flat. Snap in the 2\" cable grommet once dry.",
+          "routerFallbackNote": "",
+          "done": false
+        },
+        {
+          "id": "step_mount_brackets_metal_studs",
+          "title": "Locate 20\" OC Metal Studs, Lock Snap Toggles & Bolt Brackets",
+          "phase": "install",
+          "locationPref": "home",
+          "requiredTools": [
+            "drill",
+            "fasteners"
+          ],
+          "dependsOn": [],
+          "partIds": [],
+          "carryItems": [
+            "Rare-earth magnet / metal stud finder & level",
+            "1/2\" metal-capable drill bit",
+            "4× 1/4\"-20 Toggler Snaptoggles w/ 2-1/2\" bolts",
+            "2× 12\" × 8\" heavy-duty satin-black brackets"
+          ],
+          "overnightCure": false,
+          "createsAssembly": "Mounted 20\" OC Wall Brackets",
+          "notes": "Locate two metal studs 20\" OC and level a horizontal line for bracket tops. Mark the 4 vertical wall-arm holes and drill 1/2\" holes through 1/2\" drywall and the metal stud front flange (light pressure so thin steel doesn't deflect). Insert each Snaptoggle vertically, pull straps until the steel bar locks flat behind the stud flange, slide cap flush, snap off straps, and bolt both 12\" brackets level (swap to 2\" bolts if shallow 1-5/8\" studs).",
+          "routerFallbackNote": "",
+          "done": false
+        },
+        {
+          "id": "step_fasten_shelf",
+          "title": "Pre-Drill 3/8\" Pilots & Fasten Shelf With #8 × 1/2\" Screws",
+          "phase": "install",
+          "locationPref": "home",
+          "requiredTools": [
+            "drill",
+            "fasteners"
+          ],
+          "dependsOn": [
+            "step_sand_and_finish",
+            "step_mount_brackets_metal_studs"
+          ],
+          "partIds": [
+            "pt_front_board",
+            "pt_back_board"
+          ],
+          "carryItems": [
+            "6× #8 × 1/2\" pan-head screws (+ optional #8 washers)",
+            "7/64\" pilot bit w/ painter's tape stop at 3/8\" depth",
+            "Hand screwdriver"
+          ],
+          "overnightCure": false,
+          "createsAssembly": "Completed 15\" × 25\" Sapele Wall Shelf",
+          "notes": "Center shelf on brackets (2-1/2\" overhang left/right, 3\" front overhang, back tight to wall). Mark 6 underside screw holes (2 in back board, 1 in front board per bracket). Drill 7/64\" pilot holes stopped strictly at 3/8\" depth (tape flag!). Hand-drive 6× #8 × 1/2\" pan-head screws (1/4\" show-face margin; keep rear screw fixed and oval/washer-snug middle & front holes for seasonal wood movement). Rated safe load (4:1 SF): 95 lb uniform / 65 lb front-loaded.",
+          "routerFallbackNote": "",
+          "done": false
+        }
+      ]
+    }
+  }
+}
