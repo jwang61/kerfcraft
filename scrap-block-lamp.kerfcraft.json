@@ -1,0 +1,84 @@
+{
+  "format": "kerfcraft-project",
+  "version": 1,
+  "exportedAt": "2026-12-30T15:09:00.000Z",
+  "project": {
+    "id": "proj_scrap_block_lamp",
+    "name": "Scrap Block Lamp (6-1/4\" × 6-1/4\" × 10\")",
+    "notes": "Rectangular prism scrap-wood lamp frame built from 12 pieces: 4 vertical corner posts (1\" × 1\" × 10\") and 8 horizontal rails (1\" × 3/4\" × 4-1/4\", 4 top + 4 bottom). Outer dims: 6-1/4\" W × 6-1/4\" D × 10\" H; interior clear opening: 4-1/4\" × 4-1/4\" × 8-1/2\" H (rails oriented 1\" thick flush with posts, 3/4\" tall). All 12 pieces yield from a single 5/4 walnut board (48\" × 6\", surfaced to 1\" thick) or a 24\" × 6\" offcut.",
+    "createdAt": "2026-12-27T19:36:00.000Z",
+    "updatedAt": "2026-12-30T15:09:00.000Z",
+    "settings": {
+      "unit": "in-frac",
+      "fractionPrecision": 16,
+      "kerf": 3.175,
+      "sheetTrim": 6.35,
+      "lumberEndTrim": 12.7,
+      "edgeBandingOveragePct": 10,
+      "edgeBandingCostPerFoot": 0.35
+    },
+    "stocks": [
+      {
+        "id": "stk_walnut_5_4",
+        "type": "sheet",
+        "name": "5/4 Walnut Board (48\" × 6\", surfaced to 1\")",
+        "length": 1219.2,
+        "width": 152.4,
+        "thickness": 25.4,
+        "cost": 30
+      }
+    ],
+    "parts": [
+      {
+        "id": "pt_post",
+        "name": "Corner Post (1\" × 1\" × 10\")",
+        "stockId": "stk_walnut_5_4",
+        "length": 254,
+        "width": 25.4,
+        "qty": 4,
+        "grainLocked": true,
+        "edgeBanding": {
+          "top": false,
+          "bottom": false,
+          "left": false,
+          "right": false
+        },
+        "notes": "4 vertical corner posts. Rip 1\" wide strip from 1\" thick stock, crosscut 4 pcs to 10\".",
+        "colorIndex": 0
+      },
+      {
+        "id": "pt_rail",
+        "name": "Horizontal Rail (1\" × 3/4\" × 4-1/4\")",
+        "stockId": "stk_walnut_5_4",
+        "length": 107.95,
+        "width": 19.05,
+        "qty": 8,
+        "grainLocked": true,
+        "edgeBanding": {
+          "top": false,
+          "bottom": false,
+          "left": false,
+          "right": false
+        },
+        "notes": "8 horizontal rails (4 bottom, 4 top) spanning between corner posts. Rip 3/4\" wide strip from 1\" thick stock, crosscut 8 pcs to 4-1/4\" using a stop block. Oriented 1\" thick (flush with posts) × 3/4\" tall; flip to 3/4\" thick × 1\" tall if you want a 1/4\" interior ledge for diffuser panels.",
+        "colorIndex": 1
+      }
+    ],
+    "assembly3d": {
+      "pt_post__1": { "x": 0, "y": 0, "z": 0, "orient": "L_Y_W_X" },
+      "pt_post__2": { "x": 133.35, "y": 0, "z": 0, "orient": "L_Y_W_X" },
+      "pt_post__3": { "x": 0, "y": 0, "z": 133.35, "orient": "L_Y_W_X" },
+      "pt_post__4": { "x": 133.35, "y": 0, "z": 133.35, "orient": "L_Y_W_X" },
+      "pt_rail__1": { "x": 25.4, "y": 0, "z": 0, "orient": "L_X_W_Y" },
+      "pt_rail__2": { "x": 25.4, "y": 0, "z": 133.35, "orient": "L_X_W_Y" },
+      "pt_rail__3": { "x": 25.4, "y": 234.95, "z": 0, "orient": "L_X_W_Y" },
+      "pt_rail__4": { "x": 25.4, "y": 234.95, "z": 133.35, "orient": "L_X_W_Y" },
+      "pt_rail__5": { "x": 0, "y": 0, "z": 25.4, "orient": "L_Z_W_Y" },
+      "pt_rail__6": { "x": 133.35, "y": 0, "z": 25.4, "orient": "L_Z_W_Y" },
+      "pt_rail__7": { "x": 0, "y": 234.95, "z": 25.4, "orient": "L_Z_W_Y" },
+      "pt_rail__8": { "x": 133.35, "y": 234.95, "z": 25.4, "orient": "L_Z_W_Y" }
+    },
+    "rulers3d": [],
+    "completedCuts": {}
+  }
+}
