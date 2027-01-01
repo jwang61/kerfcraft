@@ -1792,7 +1792,8 @@ export function bindPlannerEvents(mainEl, proj, state, ctx) {
     btn.addEventListener('click', () => {
       const targetProj = findProj(btn.dataset.projId);
       if (!targetProj?.buildPlan) return;
-      targetProj.buildPlan.hardware = ensureHardware(targetProj).filter((x) => x.id !== btn.dataset.delHw);
+      const nextHw = ensureHardware(targetProj).filter((x) => x.id !== btn.dataset.delHw);
+      targetProj.buildPlan.hardware = nextHw;
       persistAndRender();
       showToast('Item removed');
     });

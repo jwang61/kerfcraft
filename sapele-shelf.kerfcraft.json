@@ -123,14 +123,6 @@
           "category": "hardware",
           "note": "Requires 2\" bi-metal hole saw. Sleeve extends ~1/16\" cleanly below 5/8\" shelf.",
           "checked": false
-        },
-        {
-          "id": "hw_bits",
-          "name": "Drill & Router Bits (1/8\" bearing roundover bit, 2\" hole saw, 1/2\" metal-capable bit, 7/64\" pilot bit)",
-          "qty": "1 set",
-          "category": "tools",
-          "note": "Wrap painter's tape depth flag on 7/64\" pilot bit at 3/8\" depth so you never drill through the 5/8\" shelf.",
-          "checked": false
         }
       ],
       "packedItems": {},

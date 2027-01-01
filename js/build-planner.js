@@ -53,6 +53,8 @@ export function inferHardwareCategory(name = '') {
   return 'hardware';
 }
 
+const REMOVED_SHOPPING_CATEGORIES = new Set(['bits', 'consumables', 'tools']);
+
 export function normalizeHardwareItem(item) {
   if (typeof item === 'string') {
     const clean = item.trim();
@@ -67,6 +69,7 @@ export function normalizeHardwareItem(item) {
     };
   }
   if (!item || typeof item !== 'object') return null;
+  if (item.category && REMOVED_SHOPPING_CATEGORIES.has(item.category)) return null;
   const name = String(item.name || item.text || '').trim();
   if (!name) return null;
   const cat = SHOPPING_CAT_BY_ID.has(item.category) ? item.category : inferHardwareCategory(name);
@@ -969,16 +972,16 @@ export function computeCombinedBuildPlan(projects, selectedProjectIds, toolProfi
     totalSteps += schedHome.summary.totalSteps;
     totalDoneSteps += schedHome.summary.doneSteps;
 
-    const nextHome = schedHome.sessions.find((s) => s.location === 'home');
-    if (nextHome && nextHome.steps.length > 0) {
+    const firstHomeSess = schedHome.sessions[0];
+    if (firstHomeSess && firstHomeSess.location === 'home' && firstHomeSess.steps.length > 0) {
       homeGroups.push({
         projectId: proj.id,
         projectName: proj.name,
-        sessionId: nextHome.id,
-        sessionTitle: nextHome.title,
-        steps: nextHome.steps,
+        sessionId: firstHomeSess.id,
+        sessionTitle: firstHomeSess.title,
+        steps: firstHomeSess.steps,
       });
-      totalHomeSteps += nextHome.steps.length;
+      totalHomeSteps += firstHomeSess.steps.length;
     }
 
     for (const st of schedHome.blockedSteps) {

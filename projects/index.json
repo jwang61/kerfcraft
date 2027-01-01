@@ -1,7 +1,7 @@
 {
   "format": "kerfcraft-index",
   "version": 1,
-  "generatedAt": "2026-12-30T16:17:55.842113Z",
+  "generatedAt": "2026-12-30T16:28:50.813851Z",
   "projects": [
     {
       "file": "couch-side-table.kerfcraft.json",
@@ -14,7 +14,7 @@
       "stocksCount": 4,
       "hasBuildPlan": true,
       "stepCount": 10,
-      "hardwareCount": 7
+      "hardwareCount": 5
     },
     {
       "file": "mirror-frame-box-dado.kerfcraft.json",
@@ -40,7 +40,7 @@
       "stocksCount": 1,
       "hasBuildPlan": true,
       "stepCount": 7,
-      "hardwareCount": 5
+      "hardwareCount": 4
     },
     {
       "file": "scrap-block-lamp.kerfcraft.json",

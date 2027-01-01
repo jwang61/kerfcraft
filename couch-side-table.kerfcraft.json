@@ -307,14 +307,6 @@
           "checked": false
         },
         {
-          "id": "hw_dowel_centers",
-          "name": "1/4\" Steel Dowel Center Points",
-          "qty": "1 pack (4–8 pins)",
-          "category": "tools",
-          "note": "Exact blind-dowel transfer onto Cherry legs, ledgers, and 6\" Center Brace.",
-          "checked": false
-        },
-        {
           "id": "hw_magnets",
           "name": "1/2\" × 1/8\" Neodymium Disc Magnets + 1/2\" Steel Strike Washers",
           "qty": "2 pairs",
@@ -336,14 +328,6 @@
           "qty": "4× (1 pack)",
           "category": "hardware",
           "note": "Use on 27\" Outer Ledgers if lids are planed 1/16\" thinner (to 15/16\") for silent, dead-flush close.",
-          "checked": false
-        },
-        {
-          "id": "hw_bits",
-          "name": "Drill & Router Bits (1/4\" brad-point, 1/2\" & 1-1/4\"–1-1/2\" Forstner, 3/32\" & 5/64\" pilots, 9/64\" clr, 3/8\" spiral, 1/8\" roundover)",
-          "qty": "1 set",
-          "category": "tools",
-          "note": "3/32\" pilot prevents splitting 1/2\" (~12mm) Baltic Birch edges; 5/64\" pilot for #5 SOSS screws; 3/8\" chisel to square SOSS flange corners.",
           "checked": false
         }
       ],

@@ -617,6 +617,45 @@
       assert(comb.workshop.stepsByProject.every((g) => Boolean(g.sessionId)), 'includes sessionId for interactive packing toggles');
     });
 
+    test('Ready at Home excludes Home steps whose prerequisites are still pending at Workshop, but includes chained Home-only steps', () => {
+      const prof = createDefaultToolProfile();
+      const proj = {
+        id: 'proj_home_gate',
+        name: 'Home Gate Test',
+        stocks: [{ id: 's1', type: 'lumber', name: 'Board (Existing)', length: 1000, width: 100, thickness: 19, cost: 0 }],
+        parts: [{ id: 'p1', name: 'Panel', stockId: 's1', length: 900, width: 100, qty: 1 }],
+        buildPlan: {
+          version: 1,
+          stockOrigin: { s1: 'home' },
+          hardware: [],
+          packedItems: {},
+          steps: [
+            { id: 'ws1', title: 'Workshop Cut', phase: 'joinery', locationPref: 'workshop', requiredTools: ['table_saw'], dependsOn: [], partIds: ['p1'], done: false },
+            { id: 'h_wait', title: 'Sand After WS', phase: 'sanding', locationPref: 'home', requiredTools: ['orbital_sander'], dependsOn: ['ws1'], partIds: ['p1'], done: false },
+          ],
+        },
+      };
+
+      const c1 = computeCombinedBuildPlan([proj], [proj.id], prof);
+      assert(c1.homeGroups.length === 0, 'Home step behind unfinished Workshop prereq is NOT in Ready at Home');
+
+      // Mark Workshop prereq done -> Home step now appears in Ready at Home
+      proj.buildPlan.steps[0].done = true;
+      // Add a second Home step depending on h_wait -> both should appear together in Ready at Home
+      proj.buildPlan.steps.push({
+        id: 'h_chain',
+        title: 'Finish After Sand',
+        phase: 'finish',
+        locationPref: 'home',
+        requiredTools: ['hand_finish'],
+        dependsOn: ['h_wait'],
+        partIds: ['p1'],
+        done: false,
+      });
+      const c2 = computeCombinedBuildPlan([proj], [proj.id], prof);
+      assert(c2.homeGroups.length === 1 && c2.homeGroups[0].steps.length === 2, 'chained Home-only steps both appear in Ready at Home once WS prereq is done');
+    });
+
     test('createEmptyBuildPlan creates blank manual plan shell, normalizeHardwareItem handles legacy strings, and shopping aggregates across projects', () => {
       const mirror = {
         name: 'Mirror Frame',
@@ -628,6 +667,9 @@
 
       const leg = normalizeHardwareItem('Heavy-duty D-ring hangers');
       assert(leg && leg.id && leg.category === 'mounting' && leg.checked === false, 'normalizes legacy string to mounting item');
+      assert(normalizeHardwareItem({ id: 'b1', name: 'Router bit', category: 'bits' }) === null, 'drops bits items');
+      assert(normalizeHardwareItem({ id: 'c1', name: 'Wood glue', category: 'consumables' }) === null, 'drops consumables items');
+      assert(normalizeHardwareItem({ id: 't1', name: 'Dowel centers', category: 'tools' }) === null, 'drops tools items');
 
       emptyPlan.hardware.push(leg);
       mirror.buildPlan = emptyPlan;
