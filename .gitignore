@@ -1,0 +1,6 @@
+# Generated build guides and 3D model exports (transferred separately)
+*.pdf
+exports/
+
+# macOS Finder metadata
+.DS_Store
